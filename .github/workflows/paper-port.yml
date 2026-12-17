@@ -22,11 +22,12 @@ permissions:
 
 concurrency:
   group: paper-port-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-paper-plugin:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -35,4 +36,4 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v5
       - name: Compile Paper plugin
-        run: bash ./gradlew :paper-plugin:build
+        run: bash ./gradlew --no-daemon --stacktrace :paper-plugin:build
