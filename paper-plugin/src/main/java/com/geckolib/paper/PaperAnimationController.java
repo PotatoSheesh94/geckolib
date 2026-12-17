@@ -37,6 +37,7 @@ public final class PaperAnimationController {
     private int transitionElapsedTicks;
     private boolean stopped;
     private State state = State.CONTINUE;
+    private double speed = 1.0;
 
     public PaperAnimationController(PaperAnimationRuntime runtime, GeometryAsset geometry,
                                     Consumer<Map<String, BonePose>> poseConsumer,
@@ -108,6 +109,8 @@ public final class PaperAnimationController {
         }, this.eventConsumer);
         holder[0] = next;
         this.active = next;
+        next.playback().setSpeed(this.speed);
+        if (this.state == State.PAUSE) next.pause();
         return next;
     }
 
@@ -173,6 +176,7 @@ public final class PaperAnimationController {
     /** Changes playback speed for both sides of an active transition. */
     public void setSpeed(double speed) {
         if (this.stopped) throw new IllegalStateException("Animation controller has stopped");
+        this.speed = speed;
         if (this.active != null) this.active.playback().setSpeed(speed);
         if (this.outgoing != null) this.outgoing.playback().setSpeed(speed);
     }
