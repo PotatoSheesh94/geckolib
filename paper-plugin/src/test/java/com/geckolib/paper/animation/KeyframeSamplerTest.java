@@ -33,6 +33,26 @@ class KeyframeSamplerTest {
     }
 
     @Test
+    void interpolatesCatmullRomKeyframesWithNeighboringControlPoints() {
+        var channel = JsonParser.parseString("""
+                {"0.0":[0,0,0],
+                 "1.0":{"post":[1,1,1],"lerp_mode":"catmullrom"},
+                 "2.0":[1,1,1],
+                 "3.0":[0,0,0]}
+                """);
+        assertEquals(new Vector3(1.125, 1.125, 1.125),
+                sampler.sample(channel, 1.5, Vector3.zero()));
+    }
+
+    @Test
+    void acceptsCatmullRomSpellingWithUnderscore() {
+        var channel = JsonParser.parseString("""
+                {"0.0":{"post":[0,0,0],"lerp_mode":"catmull_rom"},"1.0":[2,2,2]}
+                """);
+        assertEquals(new Vector3(1, 1, 1), sampler.sample(channel, 0.5, Vector3.zero()));
+    }
+
+    @Test
     void returnsFinalValueAfterLastKeyframe() {
         var channel = JsonParser.parseString("""
                 {"0.0":[1,1,1],"1.0":[3,3,3]}

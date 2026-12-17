@@ -83,7 +83,8 @@ class BedrockAssetLoaderTest {
         assertEquals(0.5, clip.events().get(1).time(), 0.000001);
         assertEquals("muzzle", clip.events().get(1).locator());
         assertEquals(AnimationAsset.EventType.PARTICLE, clip.events().get(2).type());
-        assertEquals("shell_eject", clip.events().get(3).value());
+        assertEquals("reload_end", clip.events().get(3).value());
+        assertEquals("shell_eject", clip.events().get(4).value());
     }
 
     @Test

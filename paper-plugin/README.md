@@ -16,7 +16,7 @@ The plugin JAR is written to `paper-plugin/build/libs/`.
 
 The module parses Bedrock geometry and animation JSON, including bone hierarchies, cube UV data, per-face UV mappings, animation lengths, loop modes, and position/rotation/scale channels.
 
-The animation core evaluates vector keyframes and easing curves on the server. `BonePoseEvaluator` composes local bone transforms into world-space poses. `PaperAnimationRuntime#play` advances clips on the synchronous Paper server tick and passes the complete pose map to a consumer every tick. `PaperDisplayRenderer` consumes these poses using one server-managed `ItemDisplay` per geometry cube. Each supplied item model must render a centered unit cube. The renderer applies geometry dimensions, cube pivots and rotations, and evaluated bone transforms on the server.
+The animation core evaluates vector keyframes, including linear, step, easing, and Catmull-Rom interpolation, on the server. `BonePoseEvaluator` composes local bone transforms into world-space poses. `PaperAnimationRuntime#play` advances clips on the synchronous Paper server tick and passes the complete pose map to a consumer every tick. `PaperDisplayRenderer` consumes these poses using one server-managed `ItemDisplay` per geometry cube. Each supplied item model must render a centered unit cube. The renderer applies geometry dimensions, cube pivots and rotations, and evaluated bone transforms on the server.
 
 ## Resource-pack generation
 

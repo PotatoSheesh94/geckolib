@@ -14,7 +14,7 @@ import java.util.Map;
  */
 public final class KeyframeSampler {
     public enum Interpolation {
-        LINEAR, STEP, EASING
+        LINEAR, STEP, EASING, CATMULL_ROM
     }
 
     private record Point(double time, Vector3 value, Interpolation interpolation,
@@ -71,6 +71,11 @@ public final class KeyframeSampler {
                 if (previous.interpolation() == Interpolation.EASING && previous.easing() != null) {
                     alpha = EasingFunctions.apply(previous.easing(), alpha, previous.easingArgument());
                 }
+                if (previous.interpolation() == Interpolation.CATMULL_ROM) {
+                    Vector3 before = points.get(Math.max(0, i - 2)).value();
+                    Vector3 after = points.get(Math.min(points.size() - 1, i + 1)).value();
+                    return catmullRom(before, previous.value(), next.value(), after, alpha);
+                }
                 return Vector3.lerp(previous.value(), next.value(), alpha);
             }
         }
@@ -85,8 +90,25 @@ public final class KeyframeSampler {
         return switch (mode.getAsString().toLowerCase()) {
             case "step" -> Interpolation.STEP;
             case "linear" -> Interpolation.LINEAR;
+            case "catmullrom", "catmull_rom", "catmull-rom" -> Interpolation.CATMULL_ROM;
             default -> throw new IllegalArgumentException("Unsupported keyframe interpolation: " + mode.getAsString());
         };
+    }
+
+    private static Vector3 catmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, double t) {
+        double t2 = t * t;
+        double t3 = t2 * t;
+        return new Vector3(
+                catmullComponent(p0.x(), p1.x(), p2.x(), p3.x(), t, t2, t3),
+                catmullComponent(p0.y(), p1.y(), p2.y(), p3.y(), t, t2, t3),
+                catmullComponent(p0.z(), p1.z(), p2.z(), p3.z(), t, t2, t3));
+    }
+
+    private static double catmullComponent(double p0, double p1, double p2, double p3,
+                                           double t, double t2, double t3) {
+        return 0.5 * (2 * p1 + (-p0 + p2) * t
+                + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
+                + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
     }
 
     private static String string(JsonObject object, String key) {

@@ -39,11 +39,11 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [x] Display-entity renderer that creates one server-managed ItemDisplay per geometry cube and applies evaluated bone transforms.
 - [x] Resource-pack ZIP generator for one PNG texture, centered unit-cube item models, item definitions, and Bedrock cube face UV conversion.
 - [x] Basic authoritative playback clock with once, loop, and hold modes, with unit tests authored.
-- [x] Server-side vector keyframe sampling with linear and step modes, plus named GeckoLib easing curves (sine, polynomial, exponential, circular, back, elastic, bounce, and step) and tests. Easing arguments currently support the first numeric argument only.
+- [x] Server-side vector keyframe sampling with linear, step, Catmull-Rom, and named GeckoLib easing curves (sine, polynomial, exponential, circular, back, elastic, bounce, and step) and tests. Easing arguments currently support the first numeric argument only.
 - [ ] Multiple texture/material support.
 - [x] Bedrock locator parsing, including offsets and rotations, plus server-side world-space transform composition.
 - [x] Automated Paper item-stack model assignment using generated item model definitions.
-- [ ] Full GeckoLib timeline composition, Catmull-Rom spline control points, transitions, and controller state behavior.
+- [ ] Full GeckoLib timeline composition, transitions, and controller state behavior.
 - [ ] Molang expression engine port.
 - [x] Parse sound, particle, and custom timeline events and dispatch them from the server playback clock through an application callback. Event IDs are exposed to the application for server-side resolution.
 - [ ] Resource-pack publishing and example assets.
