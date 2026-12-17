@@ -1,0 +1,39 @@
+package com.geckolib.paper.animation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+class KeyframeSamplerTest {
+    private final KeyframeSampler sampler = new KeyframeSampler();
+
+    @Test
+    void interpolatesVectorKeyframesLinearly() {
+        var channel = JsonParser.parseString("""
+                {"0.0":[0,0,0],"2.0":[4,6,8]}
+                """);
+        assertEquals(new Vector3(2, 3, 4), sampler.sample(channel, 1, Vector3.zero()));
+    }
+
+    @Test
+    void supportsStepKeyframes() {
+        var channel = JsonParser.parseString("""
+                {"0.0":{"post":[1,2,3],"lerp_mode":"step"},"1.0":[9,9,9]}
+                """);
+        assertEquals(new Vector3(1, 2, 3), sampler.sample(channel, 0.75, Vector3.zero()));
+    }
+
+    @Test
+    void returnsFinalValueAfterLastKeyframe() {
+        var channel = JsonParser.parseString("""
+                {"0.0":[1,1,1],"1.0":[3,3,3]}
+                """);
+        assertEquals(new Vector3(3, 3, 3), sampler.sample(channel, 4, Vector3.zero()));
+    }
+
+    @Test
+    void returnsFallbackForMissingChannel() {
+        assertEquals(Vector3.one(), sampler.sample(null, 0.5, Vector3.one()));
+    }
+}
