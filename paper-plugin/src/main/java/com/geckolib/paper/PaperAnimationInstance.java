@@ -50,20 +50,22 @@ public final class PaperAnimationInstance {
     }
 
     private void dispatchEvents(double currentTime) {
-        double elapsed = this.playback.elapsedSeconds();
+        double elapsed = this.playback.totalElapsedSeconds();
         double length = this.playback.clip().lengthSeconds();
-        for (AnimationEvent event : this.playback.clip().events()) {
-            if (this.playback.clip().loopMode() == AnimationAsset.LoopMode.LOOP && length > 0) {
-                long firstCycle = (long) Math.floor(this.previousElapsedSeconds / length);
-                long lastCycle = (long) Math.floor(elapsed / length);
-                for (long cycle = firstCycle; cycle <= lastCycle; cycle++) {
+        if (this.playback.clip().loopMode() == AnimationAsset.LoopMode.LOOP && length > 0) {
+            long firstCycle = (long) Math.floor(this.previousElapsedSeconds / length);
+            long lastCycle = (long) Math.floor(elapsed / length);
+            for (long cycle = firstCycle; cycle <= lastCycle; cycle++) {
+                for (AnimationEvent event : this.playback.clip().events()) {
                     double eventTime = cycle * length + event.time();
                     boolean crossed = this.hasTicked
                             ? eventTime > this.previousElapsedSeconds && eventTime <= elapsed
                             : eventTime >= 0 && eventTime <= elapsed;
                     if (crossed) this.eventConsumer.accept(event);
                 }
-            } else {
+            }
+        } else {
+            for (AnimationEvent event : this.playback.clip().events()) {
                 boolean crossed = this.hasTicked
                         ? event.time() > this.previousElapsedSeconds && event.time() <= elapsed
                         : event.time() <= currentTime;
