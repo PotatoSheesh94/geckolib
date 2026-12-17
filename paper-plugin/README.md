@@ -75,3 +75,8 @@ The consumer is called on the Paper main thread and must not perform blocking wo
 ## Rendering boundary
 
 Animation clocks and bone transforms are server-authoritative. Paper cannot make a vanilla client execute custom Java renderers. The visible model uses vanilla-supported resource-pack assets and server-managed display entities. Clients render the supplied resource-pack model, while the server owns animation time and every bone transform.
+
+
+### Bedrock bone locators
+
+Geometry bones now retain named Bedrock locator offsets from each bone's `locators` object. A locator's `offset` is parsed as model-local coordinates. Use the evaluated `BonePose.transformPoint(offset)` method to convert that point into world-space model coordinates after parent transforms, animation rotation, and scale have been applied. This provides a server-side foundation for attachment points such as muzzle, hand, and held-item positions. Locator-specific rotation is not yet exposed.
