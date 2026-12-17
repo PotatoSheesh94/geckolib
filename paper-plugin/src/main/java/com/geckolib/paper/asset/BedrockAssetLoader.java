@@ -88,9 +88,53 @@ public final class BedrockAssetLoader {
                             copy(channels.get("scale"))));
                 }
             }
-            clips.put(entry.getKey(), new AnimationAsset.Clip(entry.getKey(), length, loop, boneChannels));
+            List<AnimationAsset.AnimationEvent> events = new ArrayList<>();
+            readEvents(animation.get("sound_effects"), AnimationAsset.EventType.SOUND, events);
+            readEvents(animation.get("particle_effects"), AnimationAsset.EventType.PARTICLE, events);
+            readEvents(animation.get("timeline"), AnimationAsset.EventType.CUSTOM_INSTRUCTION, events);
+            clips.put(entry.getKey(), new AnimationAsset.Clip(entry.getKey(), length, loop, boneChannels, events));
         }
         return new AnimationAsset(clips);
+    }
+
+    private static void readEvents(JsonElement source, AnimationAsset.EventType type,
+                                   List<AnimationAsset.AnimationEvent> target) {
+        if (source == null || source.isJsonNull()) return;
+        if (!source.isJsonObject()) throw new IllegalArgumentException(type + " events must be a time-keyed object");
+        for (Map.Entry<String, JsonElement> entry : source.getAsJsonObject().entrySet()) {
+            double time;
+            try {
+                time = Double.parseDouble(entry.getKey());
+            } catch (NumberFormatException exception) {
+                throw new IllegalArgumentException("Invalid animation event time: " + entry.getKey(), exception);
+            }
+            JsonElement payload = entry.getValue();
+            if (payload.isJsonArray()) {
+                for (JsonElement item : payload.getAsJsonArray()) addEvent(time, item, type, target);
+            } else {
+                addEvent(time, payload, type, target);
+            }
+        }
+    }
+
+    private static void addEvent(double time, JsonElement payload, AnimationAsset.EventType type,
+                                 List<AnimationAsset.AnimationEvent> target) {
+        String value;
+        String locator = null;
+        if (payload.isJsonObject()) {
+            JsonObject object = payload.getAsJsonObject();
+            String field = type == AnimationAsset.EventType.CUSTOM_INSTRUCTION ? "instructions" : "effect";
+            JsonElement data = object.get(field);
+            if (data == null && type == AnimationAsset.EventType.SOUND) data = object.get("sound");
+            if (data == null) throw new IllegalArgumentException("Missing " + field + " in " + type + " event");
+            value = data.getAsString();
+            locator = optionalString(object, "locator");
+        } else if (payload.isJsonPrimitive()) {
+            value = payload.getAsString();
+        } else {
+            throw new IllegalArgumentException("Unsupported " + type + " event payload");
+        }
+        target.add(new AnimationAsset.AnimationEvent(time, type, value, locator));
     }
 
     private static JsonElement copy(JsonElement element) {
