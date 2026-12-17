@@ -25,6 +25,14 @@ class KeyframeSamplerTest {
     }
 
     @Test
+    void appliesGeckoLibEasingToVectorKeyframes() {
+        var channel = JsonParser.parseString("""
+                {"0.0":{"post":[0,0,0],"easing":"easeInQuad"},"2.0":[4,4,4]}
+                """);
+        assertEquals(new Vector3(1, 1, 1), sampler.sample(channel, 1, Vector3.zero()));
+    }
+
+    @Test
     void returnsFinalValueAfterLastKeyframe() {
         var channel = JsonParser.parseString("""
                 {"0.0":[1,1,1],"1.0":[3,3,3]}
