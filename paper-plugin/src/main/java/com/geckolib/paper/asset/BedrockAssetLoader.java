@@ -1,0 +1,153 @@
+package com.geckolib.paper.asset;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Reads GeckoLib/Bedrock geometry and animation JSON without Minecraft client classes. */
+public final class BedrockAssetLoader {
+    public GeometryAsset readGeometry(Reader reader) {
+        JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+        JsonArray geometries = root.getAsJsonArray("minecraft:geometry");
+        if (geometries == null || geometries.isEmpty()) {
+            throw new IllegalArgumentException("Missing minecraft:geometry array");
+        }
+
+        JsonObject geometry = geometries.get(0).getAsJsonObject();
+        JsonObject description = geometry.getAsJsonObject("description");
+        String identifier = requiredString(description, "identifier");
+        double textureWidth = number(description, "texture_width", 64);
+        double textureHeight = number(description, "texture_height", 64);
+        double boundsWidth = number(description, "visible_bounds_width", 0);
+        double boundsHeight = number(description, "visible_bounds_height", 0);
+
+        List<GeometryAsset.Bone> bones = new ArrayList<>();
+        JsonArray boneArray = geometry.getAsJsonArray("bones");
+        if (boneArray != null) {
+            for (JsonElement element : boneArray) {
+                JsonObject bone = element.getAsJsonObject();
+                List<GeometryAsset.Cube> cubes = new ArrayList<>();
+                JsonArray cubeArray = bone.getAsJsonArray("cubes");
+                if (cubeArray != null) {
+                    for (JsonElement cubeElement : cubeArray) {
+                        JsonObject cube = cubeElement.getAsJsonObject();
+                        GeometryAsset.Vector3 origin = vector(cube, "origin", new GeometryAsset.Vector3(0, 0, 0));
+                        GeometryAsset.Vector3 size = vector(cube, "size", new GeometryAsset.Vector3(0, 0, 0));
+                        GeometryAsset.Vector3 pivot = vector(cube, "pivot", new GeometryAsset.Vector3(0, 0, 0));
+                        GeometryAsset.Vector3 rotation = vector(cube, "rotation", new GeometryAsset.Vector3(0, 0, 0));
+                        int[] uv = uv(cube.get("uv"));
+                        cubes.add(new GeometryAsset.Cube(origin, size, number(cube, "inflate", 0),
+                                bool(cube, "mirror", false), uv[0], uv[1], pivot, rotation));
+                    }
+                }
+                bones.add(new GeometryAsset.Bone(requiredString(bone, "name"),
+                        optionalString(bone, "parent"), vector(bone, "pivot", new GeometryAsset.Vector3(0, 0, 0)),
+                        vector(bone, "rotation", new GeometryAsset.Vector3(0, 0, 0)),
+                        bool(bone, "mirror", false), cubes));
+            }
+        }
+        validateParents(bones);
+        return new GeometryAsset(identifier, textureWidth, textureHeight, boundsWidth, boundsHeight, bones);
+    }
+
+    public AnimationAsset readAnimations(Reader reader) {
+        JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+        JsonObject animationsRoot = root.getAsJsonObject("animations");
+        if (animationsRoot == null) {
+            throw new IllegalArgumentException("Missing animations object");
+        }
+
+        Map<String, AnimationAsset.Clip> clips = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry : animationsRoot.entrySet()) {
+            JsonObject animation = entry.getValue().getAsJsonObject();
+            double length = number(animation, "animation_length", 0);
+            AnimationAsset.LoopMode loop = loopMode(animation.get("loop"));
+            Map<String, AnimationAsset.BoneChannels> boneChannels = new LinkedHashMap<>();
+            JsonObject bones = animation.getAsJsonObject("bones");
+            if (bones != null) {
+                for (Map.Entry<String, JsonElement> bone : bones.entrySet()) {
+                    JsonObject channels = bone.getValue().getAsJsonObject();
+                    boneChannels.put(bone.getKey(), new AnimationAsset.BoneChannels(
+                            copy(channels.get("position")), copy(channels.get("rotation")),
+                            copy(channels.get("scale"))));
+                }
+            }
+            clips.put(entry.getKey(), new AnimationAsset.Clip(entry.getKey(), length, loop, boneChannels));
+        }
+        return new AnimationAsset(clips);
+    }
+
+    private static JsonElement copy(JsonElement element) {
+        return element == null ? null : element.deepCopy();
+    }
+
+    private static AnimationAsset.LoopMode loopMode(JsonElement value) {
+        if (value == null || value.isJsonNull() || (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean() && !value.getAsBoolean())) {
+            return AnimationAsset.LoopMode.ONCE;
+        }
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()) {
+            return AnimationAsset.LoopMode.LOOP;
+        }
+        return switch (value.getAsString().toLowerCase()) {
+            case "hold_on_last_frame" -> AnimationAsset.LoopMode.HOLD;
+            case "true", "loop" -> AnimationAsset.LoopMode.LOOP;
+            default -> AnimationAsset.LoopMode.ONCE;
+        };
+    }
+
+    private static int[] uv(JsonElement value) {
+        if (value == null || !value.isJsonArray()) return new int[] {0, 0};
+        JsonArray array = value.getAsJsonArray();
+        return new int[] {array.size() > 0 ? array.get(0).getAsInt() : 0,
+                          array.size() > 1 ? array.get(1).getAsInt() : 0};
+    }
+
+    private static GeometryAsset.Vector3 vector(JsonObject object, String key, GeometryAsset.Vector3 fallback) {
+        JsonElement value = object.get(key);
+        if (value == null || !value.isJsonArray()) return fallback;
+        JsonArray array = value.getAsJsonArray();
+        if (array.size() != 3) throw new IllegalArgumentException(key + " must contain exactly 3 numbers");
+        return new GeometryAsset.Vector3(array.get(0).getAsDouble(), array.get(1).getAsDouble(), array.get(2).getAsDouble());
+    }
+
+    private static String requiredString(JsonObject object, String key) {
+        String value = optionalString(object, key);
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Missing required string: " + key);
+        return value;
+    }
+
+    private static String optionalString(JsonObject object, String key) {
+        JsonElement value = object.get(key);
+        return value == null || value.isJsonNull() ? null : value.getAsString();
+    }
+
+    private static double number(JsonObject object, String key, double fallback) {
+        JsonElement value = object.get(key);
+        return value == null || value.isJsonNull() ? fallback : value.getAsDouble();
+    }
+
+    private static boolean bool(JsonObject object, String key, boolean fallback) {
+        JsonElement value = object.get(key);
+        return value == null || value.isJsonNull() ? fallback : value.getAsBoolean();
+    }
+
+    private static void validateParents(List<GeometryAsset.Bone> bones) {
+        Map<String, GeometryAsset.Bone> byName = new LinkedHashMap<>();
+        for (GeometryAsset.Bone bone : bones) {
+            if (byName.putIfAbsent(bone.name(), bone) != null) {
+                throw new IllegalArgumentException("Duplicate geometry bone: " + bone.name());
+            }
+        }
+        for (GeometryAsset.Bone bone : bones) {
+            if (bone.parent() != null && !byName.containsKey(bone.parent())) {
+                throw new IllegalArgumentException("Unknown parent '" + bone.parent() + "' for bone '" + bone.name() + "'");
+            }
+        }
+    }
+}
