@@ -19,7 +19,8 @@ class BonePoseBlenderTest {
         assertEquals(5, blended.worldPosition().x(), 0.000001);
         assertEquals(1, blended.localScale().x(), 0.000001);
         assertEquals(1, blended.worldScale().x(), 0.000001);
-        assertEquals(1, blended.worldRotation().normalized().w(), 0.000001);
+        assertEquals(Math.sqrt(0.5), blended.worldRotation().normalized().y(), 0.000001);
+        assertEquals(Math.sqrt(0.5), blended.worldRotation().normalized().w(), 0.000001);
     }
 
     @Test
