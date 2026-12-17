@@ -40,13 +40,13 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [x] Resource-pack ZIP generator for one PNG texture, centered unit-cube item models, item definitions, and Bedrock cube face UV conversion.
 - [x] Basic authoritative playback clock with once, loop, and hold modes, with unit tests authored.
 - [x] Server-side vector keyframe sampling with linear and step modes, plus named GeckoLib easing curves (sine, polynomial, exponential, circular, back, elastic, bounce, and step) and tests. Easing arguments currently support the first numeric argument only.
-- [ ] Multiple texture/material support, Bedrock locators, and automated Paper item-stack model assignment.
+- [ ] Multiple texture/material support.\n- [x] Bedrock locator parsing, including offsets and rotations, plus server-side world-space transform composition.\n- [x] Automated Paper item-stack model assignment using generated item model definitions.
 - [ ] Full GeckoLib timeline composition, Catmull-Rom spline control points, transitions, and controller state behavior.
 - [ ] Molang expression engine port.
 - [ ] Server-side keyframe event dispatch and synchronization.
 - [ ] Resource-pack publishing and example assets.
 - [x] Initial scaffold tests and compile against the live Paper 26.4 API passed.
-- [ ] Verify the current generator and documentation commits with CI.
+- [x] CI runs the complete `:paper-plugin:build` Gradle task, including test compilation and unit tests.
 - [ ] Integration and Paper server tests.
 
 The plugin is a scaffold at this stage, not yet a feature-complete GeckoLib replacement.
