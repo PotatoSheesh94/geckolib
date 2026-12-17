@@ -79,4 +79,4 @@ Animation clocks and bone transforms are server-authoritative. Paper cannot make
 
 ### Bedrock bone locators
 
-Geometry bones now retain named Bedrock locator offsets from each bone's `locators` object. A locator's `offset` is parsed as model-local coordinates. Use the evaluated `BonePose.transformPoint(offset)` method to convert that point into world-space model coordinates after parent transforms, animation rotation, and scale have been applied. This provides a server-side foundation for attachment points such as muzzle, hand, and held-item positions. Locator-specific rotation is not yet exposed.
+Geometry bones now retain named Bedrock locator offsets from each bone's `locators` object. Each locator's `offset` and `rotation` are parsed as model-local coordinates. Use the evaluated `BonePose.transformPoint(offset)` method to convert its position into world-space model coordinates, and `BonePose.transformRotation(rotation)` to compose its orientation with the evaluated bone orientation. This provides a server-side foundation for attachment points such as muzzle, hand, and held-item positions.
