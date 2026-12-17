@@ -5,6 +5,7 @@ import com.geckolib.paper.animation.BonePose;
 import com.geckolib.paper.animation.BonePoseEvaluator;
 import com.geckolib.paper.asset.AnimationAsset;
 import com.geckolib.paper.asset.GeometryAsset;
+import com.geckolib.paper.asset.AnimationAsset.AnimationEvent;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +42,13 @@ public final class PaperAnimationRuntime {
      */
     public PaperAnimationInstance play(GeometryAsset geometry, AnimationAsset.Clip clip,
                                        Consumer<Map<String, BonePose>> poseConsumer) {
+        return play(geometry, clip, poseConsumer, event -> { });
+    }
+
+    /** Starts playback with a server-side callback for sound, particle, and custom timeline events. */
+    public PaperAnimationInstance play(GeometryAsset geometry, AnimationAsset.Clip clip,
+                                       Consumer<Map<String, BonePose>> poseConsumer,
+                                       Consumer<AnimationEvent> eventConsumer) {
         if (this.stopped || !this.plugin.isEnabled()) {
             throw new IllegalStateException("GeckoLib Paper runtime is not active");
         }
@@ -48,11 +56,12 @@ public final class PaperAnimationRuntime {
             throw new IllegalStateException("Animations must be started on the Paper main thread");
         }
         if (poseConsumer == null) throw new IllegalArgumentException("Pose consumer cannot be null");
+        if (eventConsumer == null) throw new IllegalArgumentException("Event consumer cannot be null");
 
         AnimationPlayback playback = new AnimationPlayback(clip);
         PaperAnimationInstance[] holder = new PaperAnimationInstance[1];
         PaperAnimationInstance instance = new PaperAnimationInstance(playback, geometry,
-                this.evaluator, poseConsumer, () -> this.instances.remove(holder[0]));
+                this.evaluator, poseConsumer, eventConsumer, () -> this.instances.remove(holder[0]));
         holder[0] = instance;
         this.instances.add(instance);
         BukkitTask task = this.plugin.getServer().getScheduler().runTaskTimer(this.plugin,
