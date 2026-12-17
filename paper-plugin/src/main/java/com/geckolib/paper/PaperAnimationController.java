@@ -4,6 +4,7 @@ import com.geckolib.paper.animation.BonePose;
 import com.geckolib.paper.animation.BonePoseBlender;
 import com.geckolib.paper.asset.AnimationAsset;
 import com.geckolib.paper.asset.GeometryAsset;
+import java.util.ArrayDeque;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -24,10 +25,14 @@ public final class PaperAnimationController {
     private final GeometryAsset geometry;
     private final Consumer<Map<String, BonePose>> poseConsumer;
     private final Consumer<AnimationAsset.AnimationEvent> eventConsumer;
+    private final ArrayDeque<QueuedClip> queue = new ArrayDeque<>();
+
+    private record QueuedClip(AnimationAsset.Clip clip, int transitionTicks) {}
 
     private PaperAnimationInstance active;
     private PaperAnimationInstance outgoing;
     private Map<String, BonePose> outgoingPose = Map.of();
+    private Map<String, BonePose> lastPose = Map.of();
     private int transitionTicks;
     private int transitionElapsedTicks;
     private boolean stopped;
@@ -52,14 +57,21 @@ public final class PaperAnimationController {
 
     /** Starts or replaces the current clip, blending from the previous clip over the given ticks. */
     public PaperAnimationInstance play(AnimationAsset.Clip clip, int transitionTicks) {
+        this.queue.clear();
+        return startClip(clip, transitionTicks);
+    }
+
+    private PaperAnimationInstance startClip(AnimationAsset.Clip clip, int transitionTicks) {
         if (this.stopped) throw new IllegalStateException("Animation controller has stopped");
         if (clip == null) throw new IllegalArgumentException("Animation clip cannot be null");
         if (transitionTicks < 0) throw new IllegalArgumentException("Transition ticks cannot be negative");
 
         if (this.outgoing != null) this.outgoing.stop();
-        this.outgoing = this.active != null && !this.active.isStopped() ? this.active : null;
-        this.outgoingPose = Map.of();
-        this.transitionTicks = this.outgoing == null ? 0 : transitionTicks;
+        boolean previousActive = this.active != null && !this.active.isStopped();
+        boolean previousFinished = previousActive && this.active.playback().isFinished();
+        this.outgoing = previousActive && !previousFinished ? this.active : null;
+        this.outgoingPose = previousFinished ? this.lastPose : Map.of();
+        this.transitionTicks = (this.outgoing != null || !this.outgoingPose.isEmpty()) ? transitionTicks : 0;
         this.transitionElapsedTicks = 0;
 
         PaperAnimationInstance[] holder = new PaperAnimationInstance[1];
@@ -69,14 +81,16 @@ public final class PaperAnimationController {
                 return;
             }
 
-            if (this.outgoing != null && !this.outgoing.isStopped()
-                    && this.transitionTicks > 0 && !this.outgoingPose.isEmpty()) {
+            if (this.transitionTicks > 0 && !this.outgoingPose.isEmpty()
+                    && (this.outgoing == null || !this.outgoing.isStopped())) {
                 double alpha = Math.min(1.0,
                         (double) (this.transitionElapsedTicks + 1) / this.transitionTicks);
-                this.poseConsumer.accept(BonePoseBlender.blend(this.outgoingPose, pose, alpha));
+                Map<String, BonePose> blended = BonePoseBlender.blend(this.outgoingPose, pose, alpha);
+                this.lastPose = blended;
+                this.poseConsumer.accept(blended);
                 this.transitionElapsedTicks++;
                 if (this.transitionElapsedTicks >= this.transitionTicks) {
-                    this.outgoing.stop();
+                    if (this.outgoing != null) this.outgoing.stop();
                     this.outgoing = null;
                 }
             } else {
@@ -84,7 +98,12 @@ public final class PaperAnimationController {
                     this.outgoing.stop();
                     this.outgoing = null;
                 }
+                this.lastPose = pose;
                 this.poseConsumer.accept(pose);
+            }
+            if (holder[0] == this.active && holder[0].playback().isFinished() && !this.queue.isEmpty()) {
+                QueuedClip queued = this.queue.removeFirst();
+                startClip(queued.clip(), queued.transitionTicks());
             }
         }, this.eventConsumer);
         holder[0] = next;
@@ -94,6 +113,30 @@ public final class PaperAnimationController {
 
     public PaperAnimationInstance play(AnimationAsset.Clip clip) {
         return play(clip, 0);
+    }
+
+    /** Adds a clip to play after the current non-looping clip completes. */
+    public void queue(AnimationAsset.Clip clip, int transitionTicks) {
+        if (this.stopped) throw new IllegalStateException("Animation controller has stopped");
+        if (clip == null) throw new IllegalArgumentException("Animation clip cannot be null");
+        if (transitionTicks < 0) throw new IllegalArgumentException("Transition ticks cannot be negative");
+        this.queue.addLast(new QueuedClip(clip, transitionTicks));
+        if (this.active == null || this.active.isStopped()) {
+            QueuedClip next = this.queue.removeFirst();
+            startClip(next.clip(), next.transitionTicks());
+        }
+    }
+
+    public void queue(AnimationAsset.Clip clip) {
+        queue(clip, 0);
+    }
+
+    public void clearQueue() {
+        this.queue.clear();
+    }
+
+    public int queuedCount() {
+        return this.queue.size();
     }
 
     public void pause() {
@@ -141,6 +184,7 @@ public final class PaperAnimationController {
         if (this.outgoing != null) this.outgoing.stop();
         this.outgoing = null;
         this.outgoingPose = Map.of();
+        this.lastPose = Map.of();
         this.transitionTicks = 0;
         this.transitionElapsedTicks = 0;
         this.active.restart();
@@ -156,6 +200,8 @@ public final class PaperAnimationController {
         this.active = null;
         this.outgoing = null;
         this.outgoingPose = Map.of();
+        this.lastPose = Map.of();
+        this.queue.clear();
     }
 
     public boolean isStopped() {
