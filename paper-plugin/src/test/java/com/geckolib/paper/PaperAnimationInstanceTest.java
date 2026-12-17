@@ -30,9 +30,16 @@ class PaperAnimationInstanceTest {
 
         instance.tick();
         assertEquals(8, received.size());
-        assertEquals(0.0, playback.currentTime(), 0.000001);
+        assertEquals(List.of("start", "test:shot", "test:smoke", "start",
+                        "test:shot", "test:smoke", "start", "test:shot"),
+                received.stream().map(AnimationAsset.AnimationEvent::value).toList());
+        assertEquals(0.5, playback.currentTime(), 0.000001);
+        assertEquals(2.5, playback.totalElapsedSeconds(), 0.000001);
 
         instance.tick();
         assertEquals(16, received.size());
+        assertEquals(List.of("test:smoke", "start", "test:shot", "test:smoke",
+                        "start", "test:shot", "test:smoke", "start"),
+                received.subList(8, 16).stream().map(AnimationAsset.AnimationEvent::value).toList());
     }
 }
