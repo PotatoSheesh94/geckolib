@@ -5,6 +5,7 @@ import com.geckolib.paper.animation.BonePose;
 import com.geckolib.paper.animation.BonePoseEvaluator;
 import com.geckolib.paper.asset.AnimationAsset;
 import com.geckolib.paper.asset.GeometryAsset;
+import com.geckolib.paper.asset.AnimationAsset.AnimationEvent;
 import java.util.Map;
 import java.util.function.Consumer;
 import org.bukkit.scheduler.BukkitTask;
@@ -17,17 +18,22 @@ public final class PaperAnimationInstance {
     private final GeometryAsset geometry;
     private final BonePoseEvaluator evaluator;
     private final Consumer<Map<String, BonePose>> poseConsumer;
+    private final Consumer<AnimationEvent> eventConsumer;
+    private boolean hasTicked;
+    private double previousTime;
     private final Runnable onStop;
     private BukkitTask task;
     private boolean stopped;
 
     PaperAnimationInstance(AnimationPlayback playback, GeometryAsset geometry,
                            BonePoseEvaluator evaluator,
-                           Consumer<Map<String, BonePose>> poseConsumer, Runnable onStop) {
+                           Consumer<Map<String, BonePose>> poseConsumer,
+                           Consumer<AnimationEvent> eventConsumer, Runnable onStop) {
         this.playback = playback;
         this.geometry = geometry;
         this.evaluator = evaluator;
         this.poseConsumer = poseConsumer;
+        this.eventConsumer = eventConsumer;
         this.onStop = onStop;
     }
 
@@ -38,8 +44,23 @@ public final class PaperAnimationInstance {
     void tick() {
         if (this.stopped) return;
         double time = this.playback.advance(TICK_SECONDS);
+        dispatchEvents(time);
         this.poseConsumer.accept(this.evaluator.evaluate(this.geometry, this.playback.clip(), time));
         if (!this.playback.isPlaying()) stop();
+    }
+
+    private void dispatchEvents(double currentTime) {
+        double previous = this.hasTicked ? this.previousTime : -1;
+        boolean wrapped = this.hasTicked && currentTime < previous;
+        for (AnimationEvent event : this.playback.clip().events()) {
+            boolean crossed = this.hasTicked
+                    ? (wrapped ? event.time() > previous || event.time() <= currentTime
+                               : event.time() > previous && event.time() <= currentTime)
+                    : event.time() <= currentTime;
+            if (crossed) this.eventConsumer.accept(event);
+        }
+        this.previousTime = currentTime;
+        this.hasTicked = true;
     }
 
     public AnimationPlayback playback() {
@@ -57,6 +78,8 @@ public final class PaperAnimationInstance {
     public void restart() {
         if (this.stopped) throw new IllegalStateException("Animation instance has stopped");
         this.playback.restart();
+        this.previousTime = 0;
+        this.hasTicked = false;
     }
 
     public void stop() {
