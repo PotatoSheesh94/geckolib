@@ -92,3 +92,25 @@ PaperAnimationInstance instance = plugin.animationRuntime().play(geometry, clip,
     // Use muzzle.position() and muzzle.rotation() for server-side attachments.
 });
 ```
+
+### Server-side animation events
+
+Animation JSON sound effects, particle effects, and custom timeline instructions are parsed into ordered `AnimationEvent` markers. Use the four-argument `PaperAnimationRuntime#play` overload to receive them on the Paper main thread alongside the pose callback:
+
+```java
+plugin.animationRuntime().play(geometry, clip, renderer::apply, event -> {
+    switch (event.type()) {
+        case SOUND -> {
+            // Resolve event.value() to a server sound and play it at the model or locator.
+        }
+        case PARTICLE -> {
+            // Resolve event.value() to a particle effect and spawn it server-side.
+        }
+        case CUSTOM_INSTRUCTION -> {
+            // Handle an application-specific instruction such as reload or muzzle flash.
+        }
+    }
+});
+```
+
+Events are emitted when the authoritative playback clock crosses their timestamp, including across loop boundaries. The event contains its type, source value, timestamp, and optional locator name. The plugin leaves sound and particle ID resolution to the application so it can use registered server resources and its own entity or locator positioning policy.
