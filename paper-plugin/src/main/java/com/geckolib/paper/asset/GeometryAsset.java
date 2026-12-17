@@ -24,9 +24,16 @@ public record GeometryAsset(String identifier, double textureWidth, double textu
     }
 
     public record Bone(String name, String parent, Vector3 pivot, Vector3 rotation,
-                       boolean mirror, List<Cube> cubes) {
+                       boolean mirror, List<Cube> cubes, Map<String, Vector3> locators) {
         public Bone {
             cubes = List.copyOf(cubes);
+            locators = Map.copyOf(locators);
+        }
+
+        /** Backwards-compatible constructor for geometry without locators. */
+        public Bone(String name, String parent, Vector3 pivot, Vector3 rotation,
+                    boolean mirror, List<Cube> cubes) {
+            this(name, parent, pivot, rotation, mirror, cubes, Map.of());
         }
     }
 }
