@@ -21,16 +21,23 @@ The animation core evaluates vector keyframes and easing curves on the server. `
 Example integration shape:
 
 ```java
+PaperDisplayRenderer renderer = new PaperDisplayRenderer(
+    anchor,
+    geometry,
+    cube -> modelItems.get(cube)
+);
 PaperAnimationInstance instance = plugin.animationRuntime().play(
     geometry,
     clip,
-    poses -> {
-        // Apply server-evaluated bone poses to the model's display entities.
-    }
+    renderer::apply
 );
 ```
 
-The consumer is called on the Paper main thread. It must not perform blocking work. Close the renderer and stop the returned instance when the model is removed. Plugin shutdown automatically stops all active animation instances. The renderer does not own the animation instance.
+The `modelItems` resolver must return an item stack whose `item_model` component points to a resource-pack item definition for that cube. Each definition must render a centered unit cube. The consumer is called on the Paper main thread and must not perform blocking work. Close the renderer and stop the returned animation instance when the model is removed. Plugin shutdown automatically stops active animation instances. The renderer does not own the animation instance.
+
+## Display renderer
+
+`PaperDisplayRenderer` creates and manages one `ItemDisplay` per geometry cube. It applies the cube dimensions, inflate value, pivots, cube rotations, and evaluated bone transforms. All renderer methods must be called on the Paper main thread. The resource-pack generator and Bedrock texture UV conversion are not implemented yet, so the item model assets and item stacks must currently be supplied by the integrator.
 
 ## Rendering boundary
 
