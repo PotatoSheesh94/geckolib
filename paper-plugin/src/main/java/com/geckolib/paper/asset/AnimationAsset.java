@@ -1,26 +1,40 @@
 package com.geckolib.paper.asset;
 
 import com.google.gson.JsonElement;
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-/**
- * Parsed animation metadata. Channel keyframes are retained as JSON values so
- * interpolation and Molang evaluation can preserve the source format exactly.
- */
+/** Parsed animation metadata and server-dispatched timeline markers. */
 public record AnimationAsset(Map<String, Clip> clips) {
     public AnimationAsset {
         clips = Map.copyOf(clips);
     }
 
     public record Clip(String name, double lengthSeconds, LoopMode loopMode,
-                       Map<String, BoneChannels> bones) {
+                       Map<String, BoneChannels> bones, List<AnimationEvent> events) {
         public Clip {
             bones = Map.copyOf(bones);
+            events = events.stream().sorted(java.util.Comparator.comparingDouble(AnimationEvent::time)).toList();
+        }
+
+        public Clip(String name, double lengthSeconds, LoopMode loopMode, Map<String, BoneChannels> bones) {
+            this(name, lengthSeconds, loopMode, bones, List.of());
         }
     }
 
     public record BoneChannels(JsonElement position, JsonElement rotation, JsonElement scale) {}
+
+    /** A timeline event. Values remain raw identifiers or instruction text from the source asset. */
+    public record AnimationEvent(double time, EventType type, String value, String locator) {
+        public AnimationEvent {
+            if (!Double.isFinite(time) || time < 0) throw new IllegalArgumentException("Event time must be finite and non-negative");
+            if (type == null || value == null || value.isBlank()) throw new IllegalArgumentException("Event type and value are required");
+        }
+    }
+
+    public enum EventType {
+        SOUND, PARTICLE, CUSTOM_INSTRUCTION
+    }
 
     public enum LoopMode {
         ONCE, LOOP, HOLD
