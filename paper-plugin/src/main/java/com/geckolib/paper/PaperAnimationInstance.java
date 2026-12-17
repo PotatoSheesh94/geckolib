@@ -20,7 +20,7 @@ public final class PaperAnimationInstance {
     private final Consumer<Map<String, BonePose>> poseConsumer;
     private final Consumer<AnimationEvent> eventConsumer;
     private boolean hasTicked;
-    private double previousTime;
+    private double previousElapsedSeconds;
     private final Runnable onStop;
     private BukkitTask task;
     private boolean stopped;
@@ -50,16 +50,27 @@ public final class PaperAnimationInstance {
     }
 
     private void dispatchEvents(double currentTime) {
-        double previous = this.hasTicked ? this.previousTime : -1;
-        boolean wrapped = this.hasTicked && currentTime < previous;
+        double elapsed = this.playback.elapsedSeconds();
+        double length = this.playback.clip().lengthSeconds();
         for (AnimationEvent event : this.playback.clip().events()) {
-            boolean crossed = this.hasTicked
-                    ? (wrapped ? event.time() > previous || event.time() <= currentTime
-                               : event.time() > previous && event.time() <= currentTime)
-                    : event.time() <= currentTime;
-            if (crossed) this.eventConsumer.accept(event);
+            if (this.playback.clip().loopMode() == AnimationAsset.LoopMode.LOOP && length > 0) {
+                long firstCycle = (long) Math.floor(this.previousElapsedSeconds / length);
+                long lastCycle = (long) Math.floor(elapsed / length);
+                for (long cycle = firstCycle; cycle <= lastCycle; cycle++) {
+                    double eventTime = cycle * length + event.time();
+                    boolean crossed = this.hasTicked
+                            ? eventTime > this.previousElapsedSeconds && eventTime <= elapsed
+                            : eventTime >= 0 && eventTime <= elapsed;
+                    if (crossed) this.eventConsumer.accept(event);
+                }
+            } else {
+                boolean crossed = this.hasTicked
+                        ? event.time() > this.previousElapsedSeconds && event.time() <= elapsed
+                        : event.time() <= currentTime;
+                if (crossed) this.eventConsumer.accept(event);
+            }
         }
-        this.previousTime = currentTime;
+        this.previousElapsedSeconds = elapsed;
         this.hasTicked = true;
     }
 
@@ -78,7 +89,7 @@ public final class PaperAnimationInstance {
     public void restart() {
         if (this.stopped) throw new IllegalStateException("Animation instance has stopped");
         this.playback.restart();
-        this.previousTime = 0;
+        this.previousElapsedSeconds = 0;
         this.hasTicked = false;
     }
 
