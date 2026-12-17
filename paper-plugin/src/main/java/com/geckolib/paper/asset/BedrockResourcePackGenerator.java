@@ -12,6 +12,8 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -68,14 +70,18 @@ public final class BedrockResourcePackGenerator {
         entries.put("assets/" + namespace + "/textures/entity/" + modelPath + ".png", texturePng.clone());
 
         List<GeneratedCubeModel> generated = new ArrayList<>();
+        Set<String> generatedPaths = new HashSet<>();
         for (Bone bone : geometry.bones()) {
             String bonePath = safeSegment(bone.name());
             for (int cubeIndex = 0; cubeIndex < bone.cubes().size(); cubeIndex++) {
                 Cube cube = bone.cubes().get(cubeIndex);
                 String cubeName = bonePath + "_" + cubeIndex;
                 String itemModelPath = modelPath + "/" + cubeName;
+                if (!generatedPaths.add(itemModelPath)) {
+                    throw new IllegalArgumentException("Bone names produce a duplicate resource path: " + itemModelPath);
+                }
                 String modelId = namespace + ":item/" + itemModelPath;
-                JsonObject model = createCubeModel(geometry, cube, textureId);
+                JsonObject model = createCubeModel(geometry, cube, textureId, cube.mirror() || bone.mirror());
                 JsonObject itemDefinition = new JsonObject();
                 JsonObject modelNode = new JsonObject();
                 modelNode.addProperty("type", "minecraft:model");
@@ -103,7 +109,7 @@ public final class BedrockResourcePackGenerator {
         return List.copyOf(generated);
     }
 
-    private static JsonObject createCubeModel(GeometryAsset geometry, Cube cube, String textureId) {
+    private static JsonObject createCubeModel(GeometryAsset geometry, Cube cube, String textureId, boolean mirrored) {
         double width = cube.size().x() + cube.inflate() * 2;
         double height = cube.size().y() + cube.inflate() * 2;
         double depth = cube.size().z() + cube.inflate() * 2;
@@ -122,14 +128,14 @@ public final class BedrockResourcePackGenerator {
         element.add("to", vector(8, 8, 8));
         JsonObject faces = new JsonObject();
 
-        addFace(faces, "north", cube, "north", u + depth, v + depth, width, height, tw, th);
+        addFace(faces, "north", cube, "north", u + depth, v + depth, width, height, tw, th, mirrored);
         addFace(faces, "south", cube, "south", u + depth + width + depth, v + depth,
-                width, height, tw, th);
-        addFace(faces, "west", cube, "west", u, v + depth, depth, height, tw, th);
+                width, height, tw, th, mirrored);
+        addFace(faces, "west", cube, "west", u, v + depth, depth, height, tw, th, mirrored);
         addFace(faces, "east", cube, "east", u + depth + width, v + depth,
-                depth, height, tw, th);
-        addFace(faces, "up", cube, "up", u + depth, v, width, depth, tw, th);
-        addFace(faces, "down", cube, "down", u + depth + width, v, width, depth, tw, th);
+                depth, height, tw, th, mirrored);
+        addFace(faces, "up", cube, "up", u + depth, v, width, depth, tw, th, mirrored);
+        addFace(faces, "down", cube, "down", u + depth + width, v, width, depth, tw, th, mirrored);
         element.add("faces", faces);
         elements.add(element);
         model.add("elements", elements);
@@ -138,7 +144,7 @@ public final class BedrockResourcePackGenerator {
 
     private static void addFace(JsonObject faces, String direction, Cube cube, String uvName,
                                 double defaultU, double defaultV, double defaultWidth,
-                                double defaultHeight, double textureWidth, double textureHeight) {
+                                double defaultHeight, double textureWidth, double textureHeight, boolean mirrored) {
         FaceUv explicit = cube.faceUvs().get(uvName);
         if (!cube.faceUvs().isEmpty() && explicit == null) return;
         double u = explicit == null ? defaultU : explicit.u();
@@ -149,7 +155,7 @@ public final class BedrockResourcePackGenerator {
         double u2 = (u + width) * 16.0 / textureWidth;
         double v1 = v * 16.0 / textureHeight;
         double v2 = (v + height) * 16.0 / textureHeight;
-        if (cube.mirror()) {
+        if (mirrored) {
             double swap = u1;
             u1 = u2;
             u2 = swap;
