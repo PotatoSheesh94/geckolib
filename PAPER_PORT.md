@@ -56,4 +56,4 @@ The plugin is a scaffold at this stage, not yet a feature-complete GeckoLib repl
 
 - [x] Parse named Bedrock bone locator offsets.
 - [x] Transform locator points through evaluated server-side bone poses.
-- [ ] Expose locator-specific rotation and attachment helpers for held items, effects, and projectiles.
+- [x] Parse locator-specific rotation and expose world-space position and orientation transforms.
