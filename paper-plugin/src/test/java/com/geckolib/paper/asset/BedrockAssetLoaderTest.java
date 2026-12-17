@@ -77,7 +77,7 @@ class BedrockAssetLoaderTest {
                 "timeline":{"0.25":"reload_start","1.5":["reload_end","shell_eject"]}}}}
                 """;
         AnimationAsset.Clip clip = loader.readAnimations(new StringReader(json)).clips().get("animation.events");
-        assertEquals(4, clip.events().size());
+        assertEquals(5, clip.events().size());
         assertEquals(AnimationAsset.EventType.CUSTOM_INSTRUCTION, clip.events().get(0).type());
         assertEquals("reload_start", clip.events().get(0).value());
         assertEquals(0.5, clip.events().get(1).time(), 0.000001);
