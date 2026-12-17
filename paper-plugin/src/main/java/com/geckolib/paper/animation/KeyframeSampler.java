@@ -10,14 +10,15 @@ import java.util.Map;
 
 /**
  * Evaluates Bedrock-format vector channels on the server.
- * Supports constant vectors, timestamp maps, step interpolation, and linear interpolation.
+ * Supports constant vectors, timestamp maps, linear/step interpolation, and GeckoLib easing curves.
  */
 public final class KeyframeSampler {
     public enum Interpolation {
-        LINEAR, STEP
+        LINEAR, STEP, EASING
     }
 
-    private record Point(double time, Vector3 value, Interpolation interpolation) {}
+    private record Point(double time, Vector3 value, Interpolation interpolation,
+                         String easing, Double easingArgument) {}
 
     public Vector3 sample(JsonElement channel, double time, Vector3 fallback) {
         if (channel == null || channel.isJsonNull()) return fallback;
@@ -42,12 +43,17 @@ public final class KeyframeSampler {
             }
             JsonElement value = entry.getValue();
             Interpolation interpolation = Interpolation.LINEAR;
+            String easing = null;
+            Double easingArgument = null;
             if (value.isJsonObject()) {
                 JsonObject keyframe = value.getAsJsonObject();
                 interpolation = interpolation(keyframe);
+                easing = string(keyframe, "easing");
+                easingArgument = firstNumber(keyframe.get("easingArgs"));
                 value = keyframe.has("post") ? keyframe.get("post") : keyframe.get("pre");
+                if (value == null && keyframe.has("vector")) value = keyframe.get("vector");
             }
-            points.add(new Point(timestamp, vector(value), interpolation));
+            points.add(new Point(timestamp, vector(value), interpolation, easing, easingArgument));
         }
         if (points.isEmpty()) return fallback;
         points.sort(Comparator.comparingDouble(Point::time));
@@ -62,6 +68,9 @@ public final class KeyframeSampler {
                     return previous.value();
                 }
                 double alpha = (time - previous.time()) / (next.time() - previous.time());
+                if (previous.interpolation() == Interpolation.EASING && previous.easing() != null) {
+                    alpha = EasingFunctions.apply(previous.easing(), alpha, previous.easingArgument());
+                }
                 return Vector3.lerp(previous.value(), next.value(), alpha);
             }
         }
@@ -70,12 +79,28 @@ public final class KeyframeSampler {
 
     private static Interpolation interpolation(JsonObject keyframe) {
         JsonElement mode = keyframe.get("lerp_mode");
-        if (mode == null || mode.isJsonNull()) return Interpolation.LINEAR;
+        if (mode == null || mode.isJsonNull()) {
+            return keyframe.has("easing") ? Interpolation.EASING : Interpolation.LINEAR;
+        }
         return switch (mode.getAsString().toLowerCase()) {
             case "step" -> Interpolation.STEP;
             case "linear" -> Interpolation.LINEAR;
             default -> throw new IllegalArgumentException("Unsupported keyframe interpolation: " + mode.getAsString());
         };
+    }
+
+    private static String string(JsonObject object, String key) {
+        JsonElement value = object.get(key);
+        return value == null || value.isJsonNull() ? null : value.getAsString();
+    }
+
+    private static Double firstNumber(JsonElement value) {
+        if (value == null || value.isJsonNull()) return null;
+        if (value.isJsonArray() && !value.getAsJsonArray().isEmpty()) {
+            return value.getAsJsonArray().get(0).getAsDouble();
+        }
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) return value.getAsDouble();
+        return null;
     }
 
     private static boolean isVectorObject(JsonObject object) {
