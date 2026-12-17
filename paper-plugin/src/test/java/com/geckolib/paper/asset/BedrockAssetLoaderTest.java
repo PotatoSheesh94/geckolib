@@ -1,0 +1,66 @@
+package com.geckolib.paper.asset;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.io.StringReader;
+import org.junit.jupiter.api.Test;
+
+class BedrockAssetLoaderTest {
+    private final BedrockAssetLoader loader = new BedrockAssetLoader();
+
+    @Test
+    void readsGeometryBonesAndCubes() {
+        String json = """
+                {
+                  "minecraft:geometry": [{
+                    "description": {
+                      "identifier": "geometry.test",
+                      "texture_width": 64,
+                      "texture_height": 32
+                    },
+                    "bones": [
+                      {"name": "root", "pivot": [0, 0, 0]},
+                      {"name": "body", "parent": "root", "pivot": [0, 12, 0],
+                       "cubes": [{"origin": [-2, 10, -2], "size": [4, 4, 4], "uv": [0, 0]}]}
+                    ]
+                  }]
+                }
+                """;
+
+        GeometryAsset geometry = loader.readGeometry(new StringReader(json));
+
+        assertEquals("geometry.test", geometry.identifier());
+        assertEquals(64, geometry.textureWidth());
+        assertEquals(2, geometry.bones().size());
+        assertEquals("root", geometry.bones().get(1).parent());
+        assertEquals(1, geometry.bones().get(1).cubes().size());
+    }
+
+    @Test
+    void rejectsUnknownBoneParents() {
+        String json = """
+                {"minecraft:geometry":[{"description":{"identifier":"geometry.bad"},
+                "bones":[{"name":"child","parent":"missing"}]}]}
+                """;
+        assertThrows(IllegalArgumentException.class,
+                () -> loader.readGeometry(new StringReader(json)));
+    }
+
+    @Test
+    void readsAnimationChannelsAndLoopMode() {
+        String json = """
+                {"animations":{"animation.test":{"animation_length":2.5,
+                "loop":"hold_on_last_frame","bones":{"body":{
+                "position":{"0.0":[0,0,0],"1.0":[0,2,0]},
+                "rotation":{"0.0":[0,0,0]} }}}}}
+                """;
+
+        AnimationAsset asset = loader.readAnimations(new StringReader(json));
+        AnimationAsset.Clip clip = asset.clips().get("animation.test");
+
+        assertEquals(2.5, clip.lengthSeconds());
+        assertEquals(AnimationAsset.LoopMode.HOLD, clip.loopMode());
+        assertEquals("body", clip.bones().keySet().iterator().next());
+    }
+}
