@@ -54,6 +54,16 @@ class BedrockAssetLoaderTest {
     }
 
     @Test
+    void rejectsCyclicBoneParents() {
+        String json = """
+                {"minecraft:geometry":[{"description":{"identifier":"geometry.cycle"},
+                "bones":[{"name":"first","parent":"second"},{"name":"second","parent":"first"}]}]}
+                """;
+        assertThrows(IllegalArgumentException.class,
+                () -> loader.readGeometry(new StringReader(json)));
+    }
+
+    @Test
     void readsAnimationChannelsAndLoopMode() {
         String json = """
                 {"animations":{"animation.test":{"animation_length":2.5,
