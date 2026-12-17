@@ -171,5 +171,24 @@ public final class BedrockAssetLoader {
                 throw new IllegalArgumentException("Unknown parent '" + bone.parent() + "' for bone '" + bone.name() + "'");
             }
         }
+        Map<String, Integer> visitState = new LinkedHashMap<>();
+        for (GeometryAsset.Bone bone : bones) {
+            validateAcyclicParentChain(bone, byName, visitState);
+        }
+    }
+
+    private static void validateAcyclicParentChain(GeometryAsset.Bone bone,
+                                                   Map<String, GeometryAsset.Bone> byName,
+                                                   Map<String, Integer> visitState) {
+        int state = visitState.getOrDefault(bone.name(), 0);
+        if (state == 2) return;
+        if (state == 1) {
+            throw new IllegalArgumentException("Bone hierarchy contains a parent cycle at '" + bone.name() + "'");
+        }
+        visitState.put(bone.name(), 1);
+        if (bone.parent() != null) {
+            validateAcyclicParentChain(byName.get(bone.parent()), byName, visitState);
+        }
+        visitState.put(bone.name(), 2);
     }
 }
