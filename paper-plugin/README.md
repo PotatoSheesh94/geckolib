@@ -79,4 +79,16 @@ Animation clocks and bone transforms are server-authoritative. Paper cannot make
 
 ### Bedrock bone locators
 
-Geometry bones now retain named Bedrock locator offsets from each bone's `locators` object. Each locator's `offset` and `rotation` are parsed as model-local coordinates. Use the evaluated `BonePose.transformPoint(offset)` method to convert its position into world-space model coordinates, and `BonePose.transformRotation(rotation)` to compose its orientation with the evaluated bone orientation. This provides a server-side foundation for attachment points such as muzzle, hand, and held-item positions.
+Geometry bones retain named Bedrock locator offsets and rotations from each bone's `locators` object. Resolve a locator against the current evaluated pose map with `BoneLocatorResolver`. The returned `AttachmentPose` contains the locator's model-space position and composed world-space orientation. Coordinates remain in Bedrock model units, so convert the position to block coordinates using the same scale and anchor used by the display renderer. This supports attachment points such as muzzle, hand, and held-item positions without moving animation evaluation to the client.
+
+Example:
+
+```java
+BoneLocatorResolver resolver = new BoneLocatorResolver();
+PaperAnimationInstance instance = plugin.animationRuntime().play(geometry, clip, poses -> {
+    renderer.apply(poses);
+    BoneLocatorResolver.AttachmentPose muzzle =
+        resolver.resolve(geometry, poses, "weapon", "muzzle");
+    // Use muzzle.position() and muzzle.rotation() for server-side attachments.
+});
+```
