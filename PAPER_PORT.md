@@ -33,12 +33,13 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [x] Isolated branch created from the GeckoLib fork's `main`.
 - [x] Paper 26.4 / Java 25 Gradle module scaffolded.
 - [x] Paper plugin entry point and runtime lifecycle boundary added.
-- [ ] Geometry and animation JSON deserialization.
+- [x] Initial Bedrock geometry and animation metadata deserialization, with parser tests authored. Full UV-face and Molang keyframe decoding remain outstanding.
 - [ ] Bone hierarchy and display-entity renderer.
-- [ ] Animation timeline, easing, transitions, and controller port.
+- [x] Basic authoritative playback clock with once, loop, and hold modes, with unit tests authored. GeckoLib timeline, easing, transitions, and controller behavior remain outstanding.
 - [ ] Molang expression engine port.
 - [ ] Server-side keyframe event dispatch and synchronization.
 - [ ] Resource-pack generation and example assets.
-- [ ] Automated unit, integration, and Paper server tests.
+- [ ] Run automated unit tests and compile against the live Paper 26.4 API. CI workflow is committed, but no workflow run is visible yet.
+- [ ] Integration and Paper server tests.
 
 The plugin is a scaffold at this stage, not yet a feature-complete GeckoLib replacement.
