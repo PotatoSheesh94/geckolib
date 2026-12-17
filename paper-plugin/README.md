@@ -16,7 +16,37 @@ The plugin JAR is written to `paper-plugin/build/libs/`.
 
 The module parses Bedrock geometry and animation JSON, including bone hierarchies, cube UV data, per-face UV mappings, animation lengths, loop modes, and position/rotation/scale channels.
 
-The animation core evaluates vector keyframes and easing curves on the server. `BonePoseEvaluator` composes local bone transforms into world-space poses. `PaperAnimationRuntime#play` advances clips on the synchronous Paper server tick and passes the complete pose map to a consumer every tick. `PaperDisplayRenderer` consumes these poses using one server-managed `ItemDisplay` per geometry cube. Supply a resource-pack-backed item model for each cube through its `CubeReference` resolver. Each supplied item model must render a unit cube centered on its item origin. The renderer applies geometry dimensions, cube pivots and rotations, and evaluated bone transforms on the server.
+The animation core evaluates vector keyframes and easing curves on the server. `BonePoseEvaluator` composes local bone transforms into world-space poses. `PaperAnimationRuntime#play` advances clips on the synchronous Paper server tick and passes the complete pose map to a consumer every tick. `PaperDisplayRenderer` consumes these poses using one server-managed `ItemDisplay` per geometry cube. Each supplied item model must render a centered unit cube. The renderer applies geometry dimensions, cube pivots and rotations, and evaluated bone transforms on the server.
+
+## Resource-pack generation
+
+`BedrockResourcePackGenerator` writes a ZIP resource pack containing:
+
+- `pack.mcmeta` with a caller-supplied target pack format
+- A copied PNG texture under the requested namespace and model path
+- One centered unit-cube Java item model per Bedrock geometry cube
+- Face UV rectangles converted from Bedrock texture-pixel coordinates into Java model UV coordinates
+- An item definition for each generated model using the `minecraft:model` item model type
+
+Example:
+
+```java
+List<BedrockResourcePackGenerator.GeneratedCubeModel> models =
+    new BedrockResourcePackGenerator().generate(
+        geometry,
+        "myplugin",
+        "models/robot",
+        texturePngBytes,
+        targetPackFormat,
+        dataDirectory.resolve("resource-pack.zip")
+    );
+```
+
+The generator currently accepts one PNG texture per geometry. The caller must supply the pack format for the exact target client version and assign each returned item model identifier to the corresponding `ItemDisplay` item stack using Paper's item model data component. It does not yet package multiple material textures, animation metadata, or Bedrock locator data.
+
+## Display renderer
+
+`PaperDisplayRenderer` creates and manages one `ItemDisplay` per geometry cube. It applies the cube dimensions, inflate value, pivots, cube rotations, and evaluated bone transforms. All renderer methods must be called on the Paper main thread. The item-model resolver must return an item stack whose item model points to the generated item definition for that cube.
 
 Example integration shape:
 
@@ -33,12 +63,8 @@ PaperAnimationInstance instance = plugin.animationRuntime().play(
 );
 ```
 
-The `modelItems` resolver must return an item stack whose `item_model` component points to a resource-pack item definition for that cube. Each definition must render a centered unit cube. The consumer is called on the Paper main thread and must not perform blocking work. Close the renderer and stop the returned animation instance when the model is removed. Plugin shutdown automatically stops active animation instances. The renderer does not own the animation instance.
-
-## Display renderer
-
-`PaperDisplayRenderer` creates and manages one `ItemDisplay` per geometry cube. It applies the cube dimensions, inflate value, pivots, cube rotations, and evaluated bone transforms. All renderer methods must be called on the Paper main thread. The resource-pack generator and Bedrock texture UV conversion are not implemented yet, so the item model assets and item stacks must currently be supplied by the integrator.
+The consumer is called on the Paper main thread and must not perform blocking work. Close the renderer and stop the returned animation instance when the model is removed. Plugin shutdown automatically stops active animation instances. The renderer does not own the animation instance.
 
 ## Rendering boundary
 
-Animation clocks and bone transforms are server-authoritative. Paper cannot make a vanilla client execute custom Java renderers. The visible model must use vanilla-supported resource-pack assets and entities such as display entities, or a separate client renderer. The intended plugin backend is a hierarchy of server-managed display entities.
+Animation clocks and bone transforms are server-authoritative. Paper cannot make a vanilla client execute custom Java renderers. The visible model uses vanilla-supported resource-pack assets and server-managed display entities. Clients render the supplied resource-pack model, while the server owns animation time and every bone transform.
