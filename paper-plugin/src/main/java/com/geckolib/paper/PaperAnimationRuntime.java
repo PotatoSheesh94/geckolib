@@ -1,15 +1,22 @@
 package com.geckolib.paper;
 
+import com.geckolib.paper.animation.AnimationPlayback;
+import com.geckolib.paper.animation.BonePose;
+import com.geckolib.paper.animation.BonePoseEvaluator;
+import com.geckolib.paper.asset.AnimationAsset;
+import com.geckolib.paper.asset.GeometryAsset;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 
-/**
- * Lifecycle boundary for the server-authoritative animation engine.
- *
- * Subsequent port stages will attach Bedrock geometry/animation deserialization,
- * controller evaluation, per-bone transforms, and synchronized display entities.
- */
+/** Lifecycle and synchronous tick scheduler for server-authoritative animation instances. */
 public final class PaperAnimationRuntime {
     private final JavaPlugin plugin;
+    private final Set<PaperAnimationInstance> instances = new HashSet<>();
+    private final BonePoseEvaluator evaluator = new BonePoseEvaluator();
     private boolean stopped;
 
     public PaperAnimationRuntime(JavaPlugin plugin) {
@@ -24,7 +31,40 @@ public final class PaperAnimationRuntime {
         return this.stopped;
     }
 
+    public int activeAnimationCount() {
+        return this.instances.size();
+    }
+
+    /**
+     * Starts an animation on the Paper main thread. The consumer receives the complete
+     * server-evaluated bone pose map every tick and can apply it to display entities.
+     */
+    public PaperAnimationInstance play(GeometryAsset geometry, AnimationAsset.Clip clip,
+                                       Consumer<Map<String, BonePose>> poseConsumer) {
+        if (this.stopped || !this.plugin.isEnabled()) {
+            throw new IllegalStateException("GeckoLib Paper runtime is not active");
+        }
+        if (!this.plugin.getServer().isPrimaryThread()) {
+            throw new IllegalStateException("Animations must be started on the Paper main thread");
+        }
+        if (poseConsumer == null) throw new IllegalArgumentException("Pose consumer cannot be null");
+
+        AnimationPlayback playback = new AnimationPlayback(clip);
+        PaperAnimationInstance[] holder = new PaperAnimationInstance[1];
+        PaperAnimationInstance instance = new PaperAnimationInstance(playback, geometry,
+                this.evaluator, poseConsumer, () -> this.instances.remove(holder[0]));
+        holder[0] = instance;
+        this.instances.add(instance);
+        BukkitTask task = this.plugin.getServer().getScheduler().runTaskTimer(this.plugin,
+                instance::tick, 1L, 1L);
+        instance.attach(task);
+        return instance;
+    }
+
     public void shutdown() {
+        if (this.stopped) return;
         this.stopped = true;
+        for (PaperAnimationInstance instance : Set.copyOf(this.instances)) instance.stop();
+        this.instances.clear();
     }
 }
