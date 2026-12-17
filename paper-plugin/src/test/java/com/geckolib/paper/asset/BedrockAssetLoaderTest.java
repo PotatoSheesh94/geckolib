@@ -67,6 +67,25 @@ class BedrockAssetLoaderTest {
                 () -> loader.readGeometry(new StringReader(json)));
     }
 
+
+    @Test
+    void readsAndOrdersServerTimelineEvents() {
+        String json = """
+                {"animations":{"animation.events":{"animation_length":2,
+                "sound_effects":{"0.5":{"effect":"test:shot","locator":"muzzle"}},
+                "particle_effects":{"1.0":{"effect":"minecraft:smoke","locator":"barrel"}},
+                "timeline":{"0.25":"reload_start","1.5":["reload_end","shell_eject"]}}}}
+                """;
+        AnimationAsset.Clip clip = loader.readAnimations(new StringReader(json)).clips().get("animation.events");
+        assertEquals(4, clip.events().size());
+        assertEquals(AnimationAsset.EventType.CUSTOM_INSTRUCTION, clip.events().get(0).type());
+        assertEquals("reload_start", clip.events().get(0).value());
+        assertEquals(0.5, clip.events().get(1).time(), 0.000001);
+        assertEquals("muzzle", clip.events().get(1).locator());
+        assertEquals(AnimationAsset.EventType.PARTICLE, clip.events().get(2).type());
+        assertEquals("shell_eject", clip.events().get(3).value());
+    }
+
     @Test
     void readsAnimationChannelsAndLoopMode() {
         String json = """
