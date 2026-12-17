@@ -1,0 +1,6 @@
+name: GeckoLib
+version: 5.6.0-paper26.4-SNAPSHOT
+main: com.geckolib.paper.GeckoLibPaperPlugin
+api-version: '26.4'
+description: Server-authoritative GeckoLib animation runtime for Paper.
+authors: [GeckoLib contributors, PotatoSheesh94]
