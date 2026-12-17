@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: paper-port-${{ github.ref }}
+  group: paper-port-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
