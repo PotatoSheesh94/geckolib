@@ -36,14 +36,17 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [x] Bedrock geometry and animation metadata deserialization, including cube UV arrays and per-face UV mappings, with parser tests.
 - [x] Server-side bone hierarchy evaluator with quaternion rotations, parent-relative pivots, animated position/rotation/scale channels, and world-space pose composition.
 - [x] Synchronous Paper tick scheduler that advances animation instances and publishes authoritative bone poses to a renderer consumer.
-- [x] Display-entity renderer that creates one server-managed ItemDisplay per geometry cube and applies evaluated bone transforms. Resource-pack-backed centered unit-cube item models are supplied through a resolver.\n- [ ] Resource-pack generator for Bedrock cube UVs, face textures, and model item definitions.
+- [x] Display-entity renderer that creates one server-managed ItemDisplay per geometry cube and applies evaluated bone transforms.
+- [x] Resource-pack ZIP generator for one PNG texture, centered unit-cube item models, item definitions, and Bedrock cube face UV conversion.
 - [x] Basic authoritative playback clock with once, loop, and hold modes, with unit tests authored.
 - [x] Server-side vector keyframe sampling with linear and step modes, plus named GeckoLib easing curves (sine, polynomial, exponential, circular, back, elastic, bounce, and step) and tests. Easing arguments currently support the first numeric argument only.
+- [ ] Multiple texture/material support, Bedrock locators, and automated Paper item-stack model assignment.
 - [ ] Full GeckoLib timeline composition, Catmull-Rom spline control points, transitions, and controller state behavior.
 - [ ] Molang expression engine port.
 - [ ] Server-side keyframe event dispatch and synchronization.
-- [ ] Resource-pack generation, Bedrock face-UV conversion, and example assets.
-- [x] Initial scaffold tests and compile against the live Paper 26.4 API passed.\n- [ ] Verify the current display renderer and documentation commits with CI.
+- [ ] Resource-pack publishing and example assets.
+- [x] Initial scaffold tests and compile against the live Paper 26.4 API passed.
+- [ ] Verify the current generator and documentation commits with CI.
 - [ ] Integration and Paper server tests.
 
 The plugin is a scaffold at this stage, not yet a feature-complete GeckoLib replacement.
