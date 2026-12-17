@@ -42,7 +42,7 @@ List<BedrockResourcePackGenerator.GeneratedCubeModel> models =
     );
 ```
 
-The generator currently accepts one PNG texture per geometry. The caller must supply the pack format for the exact target client version and assign each returned item model identifier to the corresponding `ItemDisplay` item stack using Paper's item model data component. It does not yet package multiple material textures, animation metadata, or Bedrock locator data.
+The generator currently accepts one PNG texture per geometry. The caller must supply the pack format for the exact target client version. `PaperDisplayRenderer` now has an overload that accepts the returned model list and a base `Material`. It creates an item stack for each cube and assigns the generated item definition with Paper's `DataComponentTypes.ITEM_MODEL` component, so callers no longer need to construct item stacks or map model IDs manually. The generator does not yet package multiple material textures, animation metadata, or Bedrock locator data.
 
 ## Display renderer
 
@@ -51,10 +51,17 @@ The generator currently accepts one PNG texture per geometry. The caller must su
 Example integration shape:
 
 ```java
+List<BedrockResourcePackGenerator.GeneratedCubeModel> models =
+    new BedrockResourcePackGenerator().generate(
+        geometry, "myplugin", "models/robot", texturePngBytes,
+        targetPackFormat, dataDirectory.resolve("resource-pack.zip")
+    );
+
 PaperDisplayRenderer renderer = new PaperDisplayRenderer(
     anchor,
     geometry,
-    cube -> modelItems.get(cube)
+    models,
+    Material.PAPER
 );
 PaperAnimationInstance instance = plugin.animationRuntime().play(
     geometry,
