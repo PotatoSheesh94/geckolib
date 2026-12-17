@@ -19,15 +19,15 @@ class AnimationPlaybackTest {
     @Test
     void onceStopsAtTheEnd() {
         AnimationPlayback playback = new AnimationPlayback(clip(AnimationAsset.LoopMode.ONCE));
-        assertEquals(2, playback.advance(3));
+        assertEquals(2.0, playback.advance(3), 0.000001);
         assertFalse(playback.isPlaying());
     }
 
     @Test
     void holdKeepsTheLastFrame() {
         AnimationPlayback playback = new AnimationPlayback(clip(AnimationAsset.LoopMode.HOLD));
-        assertEquals(2, playback.advance(2.5));
-        assertEquals(2, playback.currentTime());
+        assertEquals(2.0, playback.advance(2.5), 0.000001);
+        assertEquals(2.0, playback.currentTime(), 0.000001);
         assertFalse(playback.isPlaying());
     }
 
