@@ -5,11 +5,11 @@ import com.geckolib.paper.animation.Quaternion;
 import com.geckolib.paper.animation.Vector3;
 import com.geckolib.paper.asset.GeometryAsset;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Display;
@@ -45,6 +45,7 @@ public final class PaperDisplayRenderer implements AutoCloseable {
         Objects.requireNonNull(geometry, "geometry");
         Objects.requireNonNull(itemModels, "itemModels");
         if (anchor.getWorld() == null) throw new IllegalArgumentException("Anchor must belong to a world");
+        requireMainThread();
         this.world = anchor.getWorld();
         this.anchor = anchor.clone();
 
@@ -74,6 +75,7 @@ public final class PaperDisplayRenderer implements AutoCloseable {
     /** Applies a complete server-evaluated pose map. Call on the Paper main thread. */
     public void apply(Map<String, BonePose> poses) {
         ensureOpen();
+        requireMainThread();
         for (CubeDisplay cubeDisplay : this.displays) {
             BonePose pose = poses.get(cubeDisplay.bone().name());
             if (pose == null) {
@@ -92,6 +94,7 @@ public final class PaperDisplayRenderer implements AutoCloseable {
     @Override
     public void close() {
         if (this.closed) return;
+        requireMainThread();
         this.closed = true;
         for (CubeDisplay cubeDisplay : this.displays) {
             if (cubeDisplay.display().isValid()) cubeDisplay.display().remove();
@@ -101,8 +104,11 @@ public final class PaperDisplayRenderer implements AutoCloseable {
 
     private void ensureOpen() {
         if (this.closed) throw new IllegalStateException("Display renderer is closed");
-        if (!this.world.getUID().equals(this.anchor.getWorld().getUID())) {
-            throw new IllegalStateException("Model world is no longer available");
+    }
+
+    private static void requireMainThread() {
+        if (!Bukkit.isPrimaryThread()) {
+            throw new IllegalStateException("Display entities must be managed on the Paper main thread");
         }
     }
 
@@ -110,8 +116,9 @@ public final class PaperDisplayRenderer implements AutoCloseable {
                                                  BonePose pose) {
         Vector3 bonePivot = vector(bone.pivot());
         Vector3 cubePivot = cube.pivot() == null ? bonePivot : vector(cube.pivot());
-        Vector3 cubeOrigin = vector(cube.origin());
-        Vector3 cubeSize = vector(cube.size());
+        Vector3 inflate = new Vector3(cube.inflate(), cube.inflate(), cube.inflate());
+        Vector3 cubeOrigin = subtract(vector(cube.origin()), inflate);
+        Vector3 cubeSize = add(vector(cube.size()), multiply(inflate, 2));
         Vector3 cubeCenter = add(cubeOrigin, multiply(cubeSize, 0.5));
         Vector3 cubeLocalOffset = add(subtract(cubePivot, bonePivot),
                 cubeRotation(cube).rotate(subtract(cubeCenter, cubePivot)));
