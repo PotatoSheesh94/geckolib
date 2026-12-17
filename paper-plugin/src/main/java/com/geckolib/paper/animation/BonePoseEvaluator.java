@@ -35,7 +35,7 @@ public final class BonePoseEvaluator {
                 : sampler.sample(channels.rotation(), timeSeconds, Vector3.zero());
         Vector3 scale = channels == null ? Vector3.one()
                 : sampler.sample(channels.scale(), timeSeconds, Vector3.one());
-        Vector3 rotation = add(bone.rotation(), animatedRotation);
+        Vector3 rotation = add(fromGeometry(bone.rotation()), animatedRotation);
 
         BonePose parentPose = null;
         GeometryAsset.Bone parentBone = null;
@@ -45,8 +45,9 @@ public final class BonePoseEvaluator {
             parentPose = evaluateBone(parentBone, bones, clip, timeSeconds, poses);
         }
 
-        Vector3 pivotOffset = parentBone == null ? bone.pivot()
-                : subtract(bone.pivot(), parentBone.pivot());
+        Vector3 bonePivot = fromGeometry(bone.pivot());
+        Vector3 pivotOffset = parentBone == null ? bonePivot
+                : subtract(bonePivot, fromGeometry(parentBone.pivot()));
         Vector3 localPosition = add(pivotOffset, position);
         Quaternion localRotation = Quaternion.fromEulerDegrees(rotation);
         Vector3 worldPosition;
@@ -66,6 +67,10 @@ public final class BonePoseEvaluator {
         BonePose pose = new BonePose(localPosition, rotation, scale, worldPosition, worldRotation, worldScale);
         poses.put(bone.name(), pose);
         return pose;
+    }
+
+    private static Vector3 fromGeometry(GeometryAsset.Vector3 value) {
+        return new Vector3(value.x(), value.y(), value.z());
     }
 
     private static Vector3 add(Vector3 a, Vector3 b) {
