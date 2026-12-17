@@ -50,6 +50,23 @@ class BedrockResourcePackGeneratorTest {
     }
 
     @Test
+    void rejectsBoneNamesThatCollapseToTheSameResourcePath() {
+        GeometryAsset.Cube cube = new GeometryAsset.Cube(
+                new GeometryAsset.Vector3(0, 0, 0), new GeometryAsset.Vector3(2, 2, 2),
+                0, false, 0, 0, null, null, java.util.Map.of());
+        GeometryAsset geometry = new GeometryAsset("geometry.collision", 64, 64, 0, 0,
+                List.of(
+                        new GeometryAsset.Bone("arm!", null, null, null, false, List.of(cube)),
+                        new GeometryAsset.Bone("arm?", null, null, false, List.of(cube))
+                ));
+        byte[] pngHeader = {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
+
+        assertThrows(IllegalArgumentException.class, () ->
+                new BedrockResourcePackGenerator().generate(geometry, "test", "models/collision",
+                        pngHeader, 99, temporaryDirectory.resolve("collision.zip")));
+    }
+
+    @Test
     void rejectsNonPngTexture() {
         GeometryAsset geometry = new GeometryAsset("geometry.empty", 64, 64, 0, 0, List.of());
         assertThrows(IllegalArgumentException.class, () ->
