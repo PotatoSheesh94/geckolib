@@ -176,6 +176,9 @@ public final class PaperAnimationController {
     /** Changes playback speed for both sides of an active transition. */
     public void setSpeed(double speed) {
         if (this.stopped) throw new IllegalStateException("Animation controller has stopped");
+        if (!Double.isFinite(speed) || speed < 0) {
+            throw new IllegalArgumentException("Animation speed must be finite and non-negative");
+        }
         this.speed = speed;
         if (this.active != null) this.active.playback().setSpeed(speed);
         if (this.outgoing != null) this.outgoing.playback().setSpeed(speed);
