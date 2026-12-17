@@ -45,7 +45,7 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [x] Automated Paper item-stack model assignment using generated item model definitions.
 - [ ] Full GeckoLib timeline composition, Catmull-Rom spline control points, transitions, and controller state behavior.
 - [ ] Molang expression engine port.
-- [ ] Server-side keyframe event dispatch and synchronization.
+- [x] Parse sound, particle, and custom timeline events and dispatch them from the server playback clock through an application callback. Event IDs are exposed to the application for server-side resolution.
 - [ ] Resource-pack publishing and example assets.
 - [x] Initial scaffold tests and compile against the live Paper 26.4 API passed.
 - [x] CI runs the complete `:paper-plugin:build` Gradle task, including test compilation and unit tests.
