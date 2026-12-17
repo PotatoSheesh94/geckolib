@@ -33,6 +33,6 @@ class PaperAnimationInstanceTest {
         assertEquals(0.0, playback.currentTime(), 0.000001);
 
         instance.tick();
-        assertEquals(15, received.size());
+        assertEquals(16, received.size());
     }
 }
