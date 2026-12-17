@@ -4,6 +4,10 @@ import com.geckolib.paper.animation.BonePose;
 import com.geckolib.paper.animation.Quaternion;
 import com.geckolib.paper.animation.Vector3;
 import com.geckolib.paper.asset.GeometryAsset;
+import com.geckolib.paper.asset.BedrockResourcePackGenerator.GeneratedCubeModel;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +43,46 @@ public final class PaperDisplayRenderer implements AutoCloseable {
      * @param geometry parsed Bedrock geometry
      * @param itemModels supplies the resource-pack-backed item model for each cube
      */
+    public PaperDisplayRenderer(Location anchor, GeometryAsset geometry,
+                                List<GeneratedCubeModel> generatedModels, Material baseMaterial) {
+        this(anchor, geometry, generatedItemModels(generatedModels, baseMaterial));
+    }
+
+    /**
+     * Creates item stacks using Paper's item_model data component for every generated cube.
+     * The generated item definition identifier (namespace:path) is applied directly.
+     */
+    private static Function<CubeReference, ItemStack> generatedItemModels(
+            List<GeneratedCubeModel> generatedModels, Material baseMaterial) {
+        Objects.requireNonNull(generatedModels, "generatedModels");
+        Objects.requireNonNull(baseMaterial, "baseMaterial");
+        Map<CubeKey, ItemStack> items = new java.util.HashMap<>();
+        for (GeneratedCubeModel generated : generatedModels) {
+            NamespacedKey itemModel = NamespacedKey.fromString(generated.itemModelId());
+            if (itemModel == null) {
+                throw new IllegalArgumentException("Invalid generated item model identifier: "
+                        + generated.itemModelId());
+            }
+            CubeKey key = new CubeKey(generated.boneName(), generated.cubeIndex());
+            ItemStack item = ItemStack.of(baseMaterial);
+            item.setData(DataComponentTypes.ITEM_MODEL, itemModel);
+            if (items.putIfAbsent(key, item) != null) {
+                throw new IllegalArgumentException("Duplicate generated model for " + key);
+            }
+        }
+        Map<CubeKey, ItemStack> immutableItems = Map.copyOf(items);
+        return cube -> {
+            ItemStack item = immutableItems.get(new CubeKey(cube.boneName(), cube.cubeIndex()));
+            if (item == null) {
+                throw new IllegalArgumentException("Missing generated item model for "
+                        + cube.boneName() + " cube " + cube.cubeIndex());
+            }
+            return item.clone();
+        };
+    }
+
+    private record CubeKey(String boneName, int cubeIndex) {}
+
     public PaperDisplayRenderer(Location anchor, GeometryAsset geometry,
                                 Function<CubeReference, ItemStack> itemModels) {
         Objects.requireNonNull(anchor, "anchor");
