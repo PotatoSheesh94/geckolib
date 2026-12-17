@@ -21,7 +21,7 @@ class BedrockAssetLoaderTest {
                     },
                     "bones": [
                       {"name": "root", "pivot": [0, 0, 0]},
-                      {"name": "body", "parent": "root", "pivot": [0, 12, 0],\n                       "locators": {"muzzle": {"offset": [0, 2, 4]}},
+                      {"name": "body", "parent": "root", "pivot": [0, 12, 0],\n                       "locators": {"muzzle": {"offset": [0, 2, 4], "rotation": [0, 90, 0]}},
                        "cubes": [
                          {"origin": [-2, 10, -2], "size": [4, 4, 4], "uv": [0, 0]},
                          {"origin": [-2, 10, -2], "size": [4, 4, 4],
