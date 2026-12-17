@@ -31,6 +31,31 @@ class AnimationPlaybackTest {
         assertFalse(playback.isPlaying());
     }
 
+    @Test
+    void pauseDoesNotMarkClipAsFinishedAndResumeContinues() {
+        AnimationPlayback playback = new AnimationPlayback(clip(AnimationAsset.LoopMode.ONCE));
+        assertEquals(0.5, playback.advance(0.5), 0.000001);
+        playback.pause();
+        assertFalse(playback.isPlaying());
+        assertFalse(playback.isFinished());
+        assertEquals(0.5, playback.advance(1.0), 0.000001);
+        playback.resume();
+        assertEquals(1.0, playback.advance(0.5), 0.000001);
+        assertFalse(playback.isFinished());
+    }
+
+    @Test
+    void completedClipCannotResumeUntilRestarted() {
+        AnimationPlayback playback = new AnimationPlayback(clip(AnimationAsset.LoopMode.ONCE));
+        playback.advance(2.0);
+        assertTrue(playback.isFinished());
+        playback.resume();
+        assertFalse(playback.isPlaying());
+        playback.restart();
+        assertTrue(playback.isPlaying());
+        assertFalse(playback.isFinished());
+    }
+
     private static AnimationAsset.Clip clip(AnimationAsset.LoopMode mode) {
         return new AnimationAsset.Clip("test", 2, mode, Map.of());
     }
