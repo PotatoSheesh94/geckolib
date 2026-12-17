@@ -51,6 +51,10 @@ public final class BedrockResourcePackGenerator {
         validateNamespace(namespace);
         validatePath(modelPath);
         if (packFormat <= 0) throw new IllegalArgumentException("packFormat must be positive");
+        if (!Double.isFinite(geometry.textureWidth()) || geometry.textureWidth() <= 0
+                || !Double.isFinite(geometry.textureHeight()) || geometry.textureHeight() <= 0) {
+            throw new IllegalArgumentException("Geometry texture dimensions must be positive and finite");
+        }
         if (!isPng(texturePng)) throw new IllegalArgumentException("Texture must be a PNG image");
 
         String textureId = namespace + ":entity/" + modelPath;
@@ -136,6 +140,7 @@ public final class BedrockResourcePackGenerator {
                                 double defaultU, double defaultV, double defaultWidth,
                                 double defaultHeight, double textureWidth, double textureHeight) {
         FaceUv explicit = cube.faceUvs().get(uvName);
+        if (!cube.faceUvs().isEmpty() && explicit == null) return;
         double u = explicit == null ? defaultU : explicit.u();
         double v = explicit == null ? defaultV : explicit.v();
         double width = explicit == null ? defaultWidth : explicit.width();
