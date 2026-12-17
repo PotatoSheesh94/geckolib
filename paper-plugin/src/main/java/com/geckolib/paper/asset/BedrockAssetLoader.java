@@ -46,10 +46,19 @@ public final class BedrockAssetLoader {
                                 bool(cube, "mirror", false), uv.baseU(), uv.baseV(), pivot, rotation, uv.faces()));
                     }
                 }
+                Map<String, GeometryAsset.Vector3> locators = new LinkedHashMap<>();
+                JsonObject locatorObject = bone.getAsJsonObject("locators");
+                if (locatorObject != null) {
+                    for (Map.Entry<String, JsonElement> locator : locatorObject.entrySet()) {
+                        JsonObject locatorData = locator.getValue().getAsJsonObject();
+                        locators.put(locator.getKey(), vector(locatorData, "offset",
+                                new GeometryAsset.Vector3(0, 0, 0)));
+                    }
+                }
                 bones.add(new GeometryAsset.Bone(requiredString(bone, "name"),
                         optionalString(bone, "parent"), vector(bone, "pivot", new GeometryAsset.Vector3(0, 0, 0)),
                         vector(bone, "rotation", new GeometryAsset.Vector3(0, 0, 0)),
-                        bool(bone, "mirror", false), cubes));
+                        bool(bone, "mirror", false), cubes, locators));
             }
         }
         validateParents(bones);
