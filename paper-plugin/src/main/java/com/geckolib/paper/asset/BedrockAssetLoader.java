@@ -41,9 +41,9 @@ public final class BedrockAssetLoader {
                         GeometryAsset.Vector3 size = vector(cube, "size", new GeometryAsset.Vector3(0, 0, 0));
                         GeometryAsset.Vector3 pivot = vector(cube, "pivot", new GeometryAsset.Vector3(0, 0, 0));
                         GeometryAsset.Vector3 rotation = vector(cube, "rotation", new GeometryAsset.Vector3(0, 0, 0));
-                        int[] uv = uv(cube.get("uv"));
+                        UvData uv = uv(cube.get("uv"));
                         cubes.add(new GeometryAsset.Cube(origin, size, number(cube, "inflate", 0),
-                                bool(cube, "mirror", false), uv[0], uv[1], pivot, rotation));
+                                bool(cube, "mirror", false), uv.baseU(), uv.baseV(), pivot, rotation, uv.faces()));
                     }
                 }
                 bones.add(new GeometryAsset.Bone(requiredString(bone, "name"),
@@ -101,11 +101,33 @@ public final class BedrockAssetLoader {
         };
     }
 
-    private static int[] uv(JsonElement value) {
-        if (value == null || !value.isJsonArray()) return new int[] {0, 0};
+    private record UvData(int baseU, int baseV, Map<String, GeometryAsset.FaceUv> faces) {}
+
+    private static UvData uv(JsonElement value) {
+        if (value == null || value.isJsonNull()) return new UvData(0, 0, Map.of());
+        if (value.isJsonArray()) {
+            JsonArray array = value.getAsJsonArray();
+            return new UvData(array.size() > 0 ? array.get(0).getAsInt() : 0,
+                    array.size() > 1 ? array.get(1).getAsInt() : 0, Map.of());
+        }
+        if (!value.isJsonObject()) throw new IllegalArgumentException("Cube UV must be an array or face object");
+        Map<String, GeometryAsset.FaceUv> faces = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
+            JsonObject face = entry.getValue().getAsJsonObject();
+            int[] coordinate = pair(face.get("uv"), "face uv");
+            int[] dimensions = pair(face.get("uv_size"), "face uv_size");
+            faces.put(entry.getKey(), new GeometryAsset.FaceUv(coordinate[0], coordinate[1],
+                    dimensions[0], dimensions[1]));
+        }
+        return new UvData(0, 0, faces);
+    }
+
+    private static int[] pair(JsonElement value, String field) {
+        if (value == null || !value.isJsonArray() || value.getAsJsonArray().size() != 2) {
+            throw new IllegalArgumentException(field + " must contain exactly 2 numbers");
+        }
         JsonArray array = value.getAsJsonArray();
-        return new int[] {array.size() > 0 ? array.get(0).getAsInt() : 0,
-                          array.size() > 1 ? array.get(1).getAsInt() : 0};
+        return new int[] {array.get(0).getAsInt(), array.get(1).getAsInt()};
     }
 
     private static GeometryAsset.Vector3 vector(JsonObject object, String key, GeometryAsset.Vector3 fallback) {
