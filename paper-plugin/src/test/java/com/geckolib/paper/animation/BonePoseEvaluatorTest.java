@@ -45,6 +45,9 @@ class BonePoseEvaluatorTest {
         assertEquals(1, locator.x(), 0.000001);
         assertEquals(0, locator.y(), 0.000001);
         assertEquals(-1, locator.z(), 0.000001);
+        Quaternion locatorRotation = pose.transformRotation(new Vector3(0, 90, 0));
+        Vector3 locatorForward = locatorRotation.rotate(new Vector3(1, 0, 0));
+        assertEquals(-1, locatorForward.z(), 0.000001);
     }
 
     @Test
