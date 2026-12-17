@@ -42,7 +42,7 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [ ] Full GeckoLib timeline composition, Catmull-Rom spline control points, transitions, and controller state behavior.
 - [ ] Molang expression engine port.
 - [ ] Server-side keyframe event dispatch and synchronization.
-- [ ] Resource-pack generation and example assets.
+- [ ] Resource-pack generation, Bedrock face-UV conversion, and example assets.
 - [x] Run automated unit tests and compile against the live Paper 26.4 API. The initial scaffold CI run passed. CI is rerunning after the easing implementation.
 - [ ] Integration and Paper server tests.
 
