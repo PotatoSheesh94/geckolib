@@ -21,7 +21,7 @@ class BedrockAssetLoaderTest {
                     },
                     "bones": [
                       {"name": "root", "pivot": [0, 0, 0]},
-                      {"name": "body", "parent": "root", "pivot": [0, 12, 0],
+                      {"name": "body", "parent": "root", "pivot": [0, 12, 0],\n                       "locators": {"muzzle": {"offset": [0, 2, 4]}},
                        "cubes": [
                          {"origin": [-2, 10, -2], "size": [4, 4, 4], "uv": [0, 0]},
                          {"origin": [-2, 10, -2], "size": [4, 4, 4],
@@ -38,7 +38,7 @@ class BedrockAssetLoaderTest {
         assertEquals(64.0, geometry.textureWidth(), 0.000001);
         assertEquals(2, geometry.bones().size());
         assertEquals("root", geometry.bones().get(1).parent());
-        assertEquals(2, geometry.bones().get(1).cubes().size());
+        assertEquals(2, geometry.bones().get(1).cubes().size());\n        assertEquals(new GeometryAsset.Vector3(0, 2, 4),\n                geometry.bones().get(1).locators().get("muzzle"));
         assertEquals(0, geometry.bones().get(1).cubes().get(1).faceUvs().get("north").u());
         assertEquals(4, geometry.bones().get(1).cubes().get(1).faceUvs().get("north").width());
     }
