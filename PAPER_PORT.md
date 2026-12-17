@@ -36,7 +36,7 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [x] Bedrock geometry and animation metadata deserialization, including cube UV arrays and per-face UV mappings, with parser tests.
 - [x] Server-side bone hierarchy evaluator with quaternion rotations, parent-relative pivots, animated position/rotation/scale channels, and world-space pose composition.
 - [x] Synchronous Paper tick scheduler that advances animation instances and publishes authoritative bone poses to a renderer consumer.
-- [ ] Display-entity model renderer and resource-pack-backed cube mesh representation.
+- [x] Display-entity renderer that creates one server-managed ItemDisplay per geometry cube and applies evaluated bone transforms. Resource-pack-backed centered unit-cube item models are supplied through a resolver.\n- [ ] Resource-pack generator for Bedrock cube UVs, face textures, and model item definitions.
 - [x] Basic authoritative playback clock with once, loop, and hold modes, with unit tests authored.
 - [x] Server-side vector keyframe sampling with linear and step modes, plus named GeckoLib easing curves (sine, polynomial, exponential, circular, back, elastic, bounce, and step) and tests. Easing arguments currently support the first numeric argument only.
 - [ ] Full GeckoLib timeline composition, Catmull-Rom spline control points, transitions, and controller state behavior.
