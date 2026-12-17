@@ -1,0 +1,111 @@
+package com.geckolib.paper.animation;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Evaluates Bedrock-format vector channels on the server.
+ * Supports constant vectors, timestamp maps, step interpolation, and linear interpolation.
+ */
+public final class KeyframeSampler {
+    public enum Interpolation {
+        LINEAR, STEP
+    }
+
+    private record Point(double time, Vector3 value, Interpolation interpolation) {}
+
+    public Vector3 sample(JsonElement channel, double time, Vector3 fallback) {
+        if (channel == null || channel.isJsonNull()) return fallback;
+        if (channel.isJsonArray()) return vector(channel.getAsJsonArray());
+        if (!channel.isJsonObject()) throw new IllegalArgumentException("Animation channel must be an array or object");
+
+        JsonObject object = channel.getAsJsonObject();
+        if (isVectorObject(object)) {
+            return new Vector3(number(object, "x"), number(object, "y"), number(object, "z"));
+        }
+
+        List<Point> points = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
+            double timestamp;
+            try {
+                timestamp = Double.parseDouble(entry.getKey());
+            } catch (NumberFormatException exception) {
+                throw new IllegalArgumentException("Invalid animation keyframe timestamp: " + entry.getKey(), exception);
+            }
+            if (!Double.isFinite(timestamp) || timestamp < 0) {
+                throw new IllegalArgumentException("Keyframe timestamp must be finite and non-negative");
+            }
+            JsonElement value = entry.getValue();
+            Interpolation interpolation = Interpolation.LINEAR;
+            if (value.isJsonObject()) {
+                JsonObject keyframe = value.getAsJsonObject();
+                interpolation = interpolation(keyframe);
+                value = keyframe.has("post") ? keyframe.get("post") : keyframe.get("pre");
+            }
+            points.add(new Point(timestamp, vector(value), interpolation));
+        }
+        if (points.isEmpty()) return fallback;
+        points.sort(Comparator.comparingDouble(Point::time));
+
+        Point first = points.get(0);
+        if (time <= first.time()) return first.value();
+        for (int i = 1; i < points.size(); i++) {
+            Point next = points.get(i);
+            Point previous = points.get(i - 1);
+            if (time <= next.time()) {
+                if (previous.interpolation() == Interpolation.STEP || next.time() == previous.time()) {
+                    return previous.value();
+                }
+                double alpha = (time - previous.time()) / (next.time() - previous.time());
+                return Vector3.lerp(previous.value(), next.value(), alpha);
+            }
+        }
+        return points.get(points.size() - 1).value();
+    }
+
+    private static Interpolation interpolation(JsonObject keyframe) {
+        JsonElement mode = keyframe.get("lerp_mode");
+        if (mode == null || mode.isJsonNull()) return Interpolation.LINEAR;
+        return switch (mode.getAsString().toLowerCase()) {
+            case "step" -> Interpolation.STEP;
+            case "linear" -> Interpolation.LINEAR;
+            default -> throw new IllegalArgumentException("Unsupported keyframe interpolation: " + mode.getAsString());
+        };
+    }
+
+    private static boolean isVectorObject(JsonObject object) {
+        return object.has("x") && object.has("y") && object.has("z");
+    }
+
+    private static double number(JsonObject object, String key) {
+        double value = object.get(key).getAsDouble();
+        if (!Double.isFinite(value)) throw new IllegalArgumentException("Vector component must be finite");
+        return value;
+    }
+
+    private static Vector3 vector(JsonElement value) {
+        if (value == null || value.isJsonNull()) throw new IllegalArgumentException("Missing keyframe vector value");
+        if (value.isJsonArray()) return vector(value.getAsJsonArray());
+        if (value.isJsonObject() && isVectorObject(value.getAsJsonObject())) {
+            JsonObject object = value.getAsJsonObject();
+            return new Vector3(number(object, "x"), number(object, "y"), number(object, "z"));
+        }
+        throw new IllegalArgumentException("Keyframe value must be a three-component vector");
+    }
+
+    private static Vector3 vector(JsonArray array) {
+        if (array.size() != 3) throw new IllegalArgumentException("Keyframe vector must contain exactly 3 numbers");
+        double x = array.get(0).getAsDouble();
+        double y = array.get(1).getAsDouble();
+        double z = array.get(2).getAsDouble();
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+            throw new IllegalArgumentException("Keyframe vector components must be finite");
+        }
+        return new Vector3(x, y, z);
+    }
+}
