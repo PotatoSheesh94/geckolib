@@ -33,7 +33,7 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [x] Isolated branch created from the GeckoLib fork's `main`.
 - [x] Paper 26.4 / Java 25 Gradle module scaffolded.
 - [x] Paper plugin entry point and runtime lifecycle boundary added.
-- [x] Initial Bedrock geometry and animation metadata deserialization, with parser tests authored. Full UV-face and Molang keyframe decoding remain outstanding.
+- [x] Bedrock geometry and animation metadata deserialization, including cube UV arrays and per-face UV mappings, with parser tests.
 - [ ] Bone hierarchy and display-entity renderer.
 - [x] Basic authoritative playback clock with once, loop, and hold modes, with unit tests authored.
 - [x] Server-side vector keyframe sampling with linear and step modes, plus named GeckoLib easing curves (sine, polynomial, exponential, circular, back, elastic, bounce, and step) and tests. Easing arguments currently support the first numeric argument only.
