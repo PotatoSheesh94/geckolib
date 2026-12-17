@@ -40,7 +40,9 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [x] Resource-pack ZIP generator for one PNG texture, centered unit-cube item models, item definitions, and Bedrock cube face UV conversion.
 - [x] Basic authoritative playback clock with once, loop, and hold modes, with unit tests authored.
 - [x] Server-side vector keyframe sampling with linear and step modes, plus named GeckoLib easing curves (sine, polynomial, exponential, circular, back, elastic, bounce, and step) and tests. Easing arguments currently support the first numeric argument only.
-- [ ] Multiple texture/material support.\n- [x] Bedrock locator parsing, including offsets and rotations, plus server-side world-space transform composition.\n- [x] Automated Paper item-stack model assignment using generated item model definitions.
+- [ ] Multiple texture/material support.
+- [x] Bedrock locator parsing, including offsets and rotations, plus server-side world-space transform composition.
+- [x] Automated Paper item-stack model assignment using generated item model definitions.
 - [ ] Full GeckoLib timeline composition, Catmull-Rom spline control points, transitions, and controller state behavior.
 - [ ] Molang expression engine port.
 - [ ] Server-side keyframe event dispatch and synchronization.
@@ -54,6 +56,7 @@ The plugin is a scaffold at this stage, not yet a feature-complete GeckoLib repl
 
 ### Locator support
 
-- [x] Parse named Bedrock bone locator offsets.
+- [x] Parse named Bedrock bone locator offsets and rotations.
 - [x] Transform locator points through evaluated server-side bone poses.
-- [x] Parse locator-specific rotation and expose world-space position and orientation transforms.
+- [x] Resolve named locators through `BoneLocatorResolver` into an attachment position and orientation.
+- [x] Unit tests cover animated locator transforms and unknown locator handling.
