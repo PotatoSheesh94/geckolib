@@ -12,6 +12,7 @@ public final class AnimationPlayback {
     private double totalElapsedSeconds;
     private double speed = 1;
     private boolean playing = true;
+    private boolean finished;
 
     public AnimationPlayback(AnimationAsset.Clip clip) {
         if (clip.lengthSeconds() < 0) {
@@ -42,6 +43,11 @@ public final class AnimationPlayback {
         return this.playing;
     }
 
+    /** True only when the clip has reached its terminal state, not when it is paused. */
+    public boolean isFinished() {
+        return this.finished;
+    }
+
     public void setSpeed(double speed) {
         if (!Double.isFinite(speed) || speed < 0) {
             throw new IllegalArgumentException("Animation speed must be finite and non-negative");
@@ -54,15 +60,13 @@ public final class AnimationPlayback {
     }
 
     public void resume() {
-        if (this.clip.loopMode() != AnimationAsset.LoopMode.ONCE
-                || this.elapsedSeconds < this.clip.lengthSeconds()) {
-            this.playing = true;
-        }
+        if (!this.finished) this.playing = true;
     }
 
     public void restart() {
         this.elapsedSeconds = 0;
         this.totalElapsedSeconds = 0;
+        this.finished = false;
         this.playing = true;
     }
 
@@ -72,7 +76,10 @@ public final class AnimationPlayback {
             throw new IllegalArgumentException("Delta must be finite and non-negative");
         }
         if (!this.playing || this.clip.lengthSeconds() == 0) {
-            if (this.clip.lengthSeconds() == 0) this.playing = false;
+            if (this.clip.lengthSeconds() == 0) {
+                this.playing = false;
+                this.finished = true;
+            }
             return currentTime();
         }
 
@@ -87,12 +94,14 @@ public final class AnimationPlayback {
                 if (this.elapsedSeconds >= length) {
                     this.elapsedSeconds = length;
                     this.playing = false;
+                    this.finished = true;
                 }
             }
             case ONCE -> {
                 if (this.elapsedSeconds >= length) {
                     this.elapsedSeconds = length;
                     this.playing = false;
+                    this.finished = true;
                 }
             }
         }
