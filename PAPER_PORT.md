@@ -34,7 +34,9 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [x] Paper 26.4 / Java 25 Gradle module scaffolded.
 - [x] Paper plugin entry point and runtime lifecycle boundary added.
 - [x] Bedrock geometry and animation metadata deserialization, including cube UV arrays and per-face UV mappings, with parser tests.
-- [ ] Bone hierarchy and display-entity renderer.
+- [x] Server-side bone hierarchy evaluator with quaternion rotations, parent-relative pivots, animated position/rotation/scale channels, and world-space pose composition.
+- [x] Synchronous Paper tick scheduler that advances animation instances and publishes authoritative bone poses to a renderer consumer.
+- [ ] Display-entity model renderer and resource-pack-backed cube mesh representation.
 - [x] Basic authoritative playback clock with once, loop, and hold modes, with unit tests authored.
 - [x] Server-side vector keyframe sampling with linear and step modes, plus named GeckoLib easing curves (sine, polynomial, exponential, circular, back, elastic, bounce, and step) and tests. Easing arguments currently support the first numeric argument only.
 - [ ] Full GeckoLib timeline composition, Catmull-Rom spline control points, transitions, and controller state behavior.
