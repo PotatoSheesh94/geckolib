@@ -46,7 +46,7 @@ public final class PaperAnimationInstance {
         double time = this.playback.advance(TICK_SECONDS);
         dispatchEvents(time);
         this.poseConsumer.accept(this.evaluator.evaluate(this.geometry, this.playback.clip(), time));
-        if (!this.playback.isPlaying()) stop();
+        if (this.playback.isFinished()) stop();
     }
 
     private void dispatchEvents(double currentTime) {
