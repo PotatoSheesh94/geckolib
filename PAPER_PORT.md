@@ -35,11 +35,13 @@ A Paper plugin cannot reuse Minecraft mod renderer classes, mixins, loader servi
 - [x] Paper plugin entry point and runtime lifecycle boundary added.
 - [x] Initial Bedrock geometry and animation metadata deserialization, with parser tests authored. Full UV-face and Molang keyframe decoding remain outstanding.
 - [ ] Bone hierarchy and display-entity renderer.
-- [x] Basic authoritative playback clock with once, loop, and hold modes, with unit tests authored. GeckoLib timeline, easing, transitions, and controller behavior remain outstanding.
+- [x] Basic authoritative playback clock with once, loop, and hold modes, with unit tests authored.
+- [x] Server-side vector keyframe sampling with linear and step modes, plus named GeckoLib easing curves (sine, polynomial, exponential, circular, back, elastic, bounce, and step) and tests. Easing arguments currently support the first numeric argument only.
+- [ ] Full GeckoLib timeline composition, Catmull-Rom spline control points, transitions, and controller state behavior.
 - [ ] Molang expression engine port.
 - [ ] Server-side keyframe event dispatch and synchronization.
 - [ ] Resource-pack generation and example assets.
-- [ ] Run automated unit tests and compile against the live Paper 26.4 API. CI workflow is committed, but no workflow run is visible yet.
+- [x] Run automated unit tests and compile against the live Paper 26.4 API. The initial scaffold CI run passed. CI is rerunning after the easing implementation.
 - [ ] Integration and Paper server tests.
 
 The plugin is a scaffold at this stage, not yet a feature-complete GeckoLib replacement.
