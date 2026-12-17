@@ -15,6 +15,8 @@ public record GeometryAsset(String identifier, double textureWidth, double textu
 
     public record FaceUv(int u, int v, int width, int height) {}
 
+    public record Locator(Vector3 offset, Vector3 rotation) {}
+
     public record Cube(Vector3 origin, Vector3 size, double inflate, boolean mirror,
                        int uvU, int uvV, Vector3 pivot, Vector3 rotation,
                        Map<String, FaceUv> faceUvs) {
@@ -24,7 +26,7 @@ public record GeometryAsset(String identifier, double textureWidth, double textu
     }
 
     public record Bone(String name, String parent, Vector3 pivot, Vector3 rotation,
-                       boolean mirror, List<Cube> cubes, Map<String, Vector3> locators) {
+                       boolean mirror, List<Cube> cubes, Map<String, Locator> locators) {
         public Bone {
             cubes = List.copyOf(cubes);
             locators = Map.copyOf(locators);
