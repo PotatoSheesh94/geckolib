@@ -9,6 +9,7 @@ import com.geckolib.paper.asset.AnimationAsset;
 public final class AnimationPlayback {
     private final AnimationAsset.Clip clip;
     private double elapsedSeconds;
+    private double totalElapsedSeconds;
     private double speed = 1;
     private boolean playing = true;
 
@@ -25,6 +26,11 @@ public final class AnimationPlayback {
 
     public double elapsedSeconds() {
         return this.elapsedSeconds;
+    }
+
+    /** Monotonic elapsed playback time, including completed loop cycles. */
+    public double totalElapsedSeconds() {
+        return this.totalElapsedSeconds;
     }
 
     public double progress() {
@@ -56,6 +62,7 @@ public final class AnimationPlayback {
 
     public void restart() {
         this.elapsedSeconds = 0;
+        this.totalElapsedSeconds = 0;
         this.playing = true;
     }
 
@@ -69,7 +76,9 @@ public final class AnimationPlayback {
             return currentTime();
         }
 
-        this.elapsedSeconds += deltaSeconds * this.speed;
+        double delta = deltaSeconds * this.speed;
+        this.elapsedSeconds += delta;
+        this.totalElapsedSeconds += delta;
         double length = this.clip.lengthSeconds();
 
         switch (this.clip.loopMode()) {
