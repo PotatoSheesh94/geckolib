@@ -13,7 +13,12 @@ import java.util.function.Consumer;
  * pose is blended with the incoming clip every server tick.
  */
 public final class PaperAnimationController {
-    private static final double TICK_SECONDS = 1.0 / 20.0;
+    /** Controller-level playback states. CONTINUE resumes a paused controller. */
+    public enum State {
+        CONTINUE,
+        PAUSE,
+        STOP
+    }
 
     private final PaperAnimationRuntime runtime;
     private final GeometryAsset geometry;
@@ -26,6 +31,7 @@ public final class PaperAnimationController {
     private int transitionTicks;
     private int transitionElapsedTicks;
     private boolean stopped;
+    private State state = State.CONTINUE;
 
     public PaperAnimationController(PaperAnimationRuntime runtime, GeometryAsset geometry,
                                     Consumer<Map<String, BonePose>> poseConsumer,
@@ -91,18 +97,60 @@ public final class PaperAnimationController {
     }
 
     public void pause() {
-        if (this.active != null) this.active.pause();
-        if (this.outgoing != null) this.outgoing.pause();
+        setState(State.PAUSE);
     }
 
     public void resume() {
-        if (this.active != null) this.active.resume();
-        if (this.outgoing != null) this.outgoing.resume();
+        setState(State.CONTINUE);
+    }
+
+    /** Applies a GeckoLib-style controller state to all clips owned by this controller. */
+    public void setState(State state) {
+        if (state == null) throw new IllegalArgumentException("Controller state cannot be null");
+        if (state == State.STOP) {
+            this.state = State.STOP;
+            stop();
+            return;
+        }
+        if (this.stopped) throw new IllegalStateException("Animation controller has stopped");
+        this.state = state;
+        if (state == State.PAUSE) {
+            if (this.active != null) this.active.pause();
+            if (this.outgoing != null) this.outgoing.pause();
+        } else {
+            if (this.active != null) this.active.resume();
+            if (this.outgoing != null) this.outgoing.resume();
+        }
+    }
+
+    public State state() {
+        return this.state;
+    }
+
+    /** Changes playback speed for both sides of an active transition. */
+    public void setSpeed(double speed) {
+        if (this.stopped) throw new IllegalStateException("Animation controller has stopped");
+        if (this.active != null) this.active.playback().setSpeed(speed);
+        if (this.outgoing != null) this.outgoing.playback().setSpeed(speed);
+    }
+
+    /** Restarts the active clip and cancels any in-progress transition. */
+    public void restart() {
+        if (this.stopped) throw new IllegalStateException("Animation controller has stopped");
+        if (this.active == null || this.active.isStopped()) return;
+        if (this.outgoing != null) this.outgoing.stop();
+        this.outgoing = null;
+        this.outgoingPose = Map.of();
+        this.transitionTicks = 0;
+        this.transitionElapsedTicks = 0;
+        this.active.restart();
+        if (this.state == State.PAUSE) this.active.pause();
     }
 
     public void stop() {
         if (this.stopped) return;
         this.stopped = true;
+        this.state = State.STOP;
         if (this.active != null) this.active.stop();
         if (this.outgoing != null) this.outgoing.stop();
         this.active = null;
