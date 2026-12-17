@@ -31,7 +31,7 @@ class BedrockAssetLoaderTest {
         GeometryAsset geometry = loader.readGeometry(new StringReader(json));
 
         assertEquals("geometry.test", geometry.identifier());
-        assertEquals(64, geometry.textureWidth());
+        assertEquals(64.0, geometry.textureWidth(), 0.000001);
         assertEquals(2, geometry.bones().size());
         assertEquals("root", geometry.bones().get(1).parent());
         assertEquals(1, geometry.bones().get(1).cubes().size());
@@ -59,7 +59,7 @@ class BedrockAssetLoaderTest {
         AnimationAsset asset = loader.readAnimations(new StringReader(json));
         AnimationAsset.Clip clip = asset.clips().get("animation.test");
 
-        assertEquals(2.5, clip.lengthSeconds());
+        assertEquals(2.5, clip.lengthSeconds(), 0.000001);
         assertEquals(AnimationAsset.LoopMode.HOLD, clip.loopMode());
         assertEquals("body", clip.bones().keySet().iterator().next());
     }
