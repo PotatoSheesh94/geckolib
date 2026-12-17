@@ -11,4 +11,9 @@ public record BonePose(Vector3 localPosition, Vector3 localRotationDegrees, Vect
         return new Vector3(worldPosition.x() + rotated.x(),
                 worldPosition.y() + rotated.y(), worldPosition.z() + rotated.z());
     }
+
+    /** Combines a locator's bone-local Euler rotation with this bone's world rotation. */
+    public Quaternion transformRotation(Vector3 localRotationDegrees) {
+        return worldRotation.multiply(Quaternion.fromEulerDegrees(localRotationDegrees)).normalized();
+    }
 }
