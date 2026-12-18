@@ -52,6 +52,26 @@ class KeyframeSamplerTest {
         assertEquals(new Vector3(1, 1, 1), sampler.sample(channel, 0.5, Vector3.zero()));
     }
 
+
+    @Test
+    void interpolatesBetweenNestedPostAndPreKeyframes() {
+        var channel = JsonParser.parseString("""
+                {"0.0":{"vector":[0,0,0],"post":{"vector":[2,0,0]}},
+                 "1.0":{"pre":{"vector":[4,0,0]},"vector":[6,0,0]}}
+                """);
+        assertEquals(new Vector3(3, 0, 0), sampler.sample(channel, 0.5, Vector3.zero()));
+    }
+
+    @Test
+    void supportsNestedKeyframeVectorsWithInheritedEasing() {
+        var channel = JsonParser.parseString("""
+                {"0.0":{"vector":[0,0,0],"easing":"easeInQuad",
+                        "post":{"vector":[2,2,2]}},
+                 "2.0":{"pre":{"vector":[4,4,4]},"vector":[6,6,6]}}
+                """);
+        assertEquals(new Vector3(2.5, 2.5, 2.5), sampler.sample(channel, 1, Vector3.zero()));
+    }
+
     @Test
     void returnsFinalValueAfterLastKeyframe() {
         var channel = JsonParser.parseString("""
