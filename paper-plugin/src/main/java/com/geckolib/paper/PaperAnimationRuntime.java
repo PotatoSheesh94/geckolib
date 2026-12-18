@@ -34,6 +34,12 @@ public final class PaperAnimationRuntime {
         return this.stopped;
     }
 
+    void requireMainThread() {
+        if (!this.plugin.getServer().isPrimaryThread()) {
+            throw new IllegalStateException("Animation controllers and models must be managed on the Paper main thread");
+        }
+    }
+
     public int activeAnimationCount() {
         return this.instances.size();
     }
