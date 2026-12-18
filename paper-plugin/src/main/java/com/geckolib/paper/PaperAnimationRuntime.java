@@ -87,7 +87,7 @@ public final class PaperAnimationRuntime {
         if (poseConsumer == null) throw new IllegalArgumentException("Pose consumer cannot be null");
         if (eventConsumer == null) throw new IllegalArgumentException("Event consumer cannot be null");
 
-        AnimationPlayback playback = new AnimationPlayback(clip);
+        AnimationPlayback playback = new AnimationPlayback(clip, this::requireMainThread);
         PaperAnimationInstance[] holder = new PaperAnimationInstance[1];
         PaperAnimationInstance instance = new PaperAnimationInstance(playback, geometry,
                 this.evaluator, poseConsumer, eventConsumer, () -> this.instances.remove(holder[0]),
