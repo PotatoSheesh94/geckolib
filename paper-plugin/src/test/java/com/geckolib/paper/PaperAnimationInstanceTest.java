@@ -16,6 +16,23 @@ import org.junit.jupiter.api.Test;
 
 class PaperAnimationInstanceTest {
     @Test
+    void publicLifecycleMethodsRequireTheConfiguredMainThreadGuard() {
+        AnimationAsset.Clip clip = new AnimationAsset.Clip(
+                "test:thread_guard", 1.0, AnimationAsset.LoopMode.ONCE, Map.of());
+        GeometryAsset geometry = new GeometryAsset("geometry.test", 64, 64, 0, 0, List.of());
+        PaperAnimationInstance instance = new PaperAnimationInstance(
+                new AnimationPlayback(clip), geometry, new BonePoseEvaluator(), poses -> { },
+                event -> { }, () -> { },
+                () -> { throw new IllegalStateException("not on the Paper main thread"); });
+
+        assertThrows(IllegalStateException.class, instance::pause);
+        assertThrows(IllegalStateException.class, instance::resume);
+        assertThrows(IllegalStateException.class, instance::restart);
+        assertThrows(IllegalStateException.class, instance::stop);
+        assertTrue(!instance.isStopped());
+    }
+
+    @Test
     void dispatchesEveryEventWhenPlaybackAdvancesAcrossMultipleLoopsPerTick() {
         List<AnimationAsset.AnimationEvent> events = List.of(
                 new AnimationAsset.AnimationEvent(0.0, AnimationAsset.EventType.CUSTOM_INSTRUCTION, "start", null),
