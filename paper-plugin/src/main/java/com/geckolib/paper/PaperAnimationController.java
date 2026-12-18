@@ -76,37 +76,39 @@ public final class PaperAnimationController {
         this.transitionElapsedTicks = 0;
 
         PaperAnimationInstance[] holder = new PaperAnimationInstance[1];
-        PaperAnimationInstance next = this.runtime.play(this.geometry, clip, pose -> {
-            if (holder[0] == this.outgoing) {
-                this.outgoingPose = pose;
-                return;
-            }
+        PaperAnimationInstance next = this.runtime.play(this.geometry, clip, pose ->
+                runGuarded(() -> {
+                    if (holder[0] == this.outgoing) {
+                        this.outgoingPose = pose;
+                        return;
+                    }
 
-            if (this.transitionTicks > 0 && !this.outgoingPose.isEmpty()
-                    && (this.outgoing == null || !this.outgoing.isStopped())) {
-                double alpha = Math.min(1.0,
-                        (double) (this.transitionElapsedTicks + 1) / this.transitionTicks);
-                Map<String, BonePose> blended = BonePoseBlender.blend(this.outgoingPose, pose, alpha);
-                this.lastPose = blended;
-                this.poseConsumer.accept(blended);
-                this.transitionElapsedTicks++;
-                if (this.transitionElapsedTicks >= this.transitionTicks) {
-                    if (this.outgoing != null) this.outgoing.stop();
-                    this.outgoing = null;
-                }
-            } else {
-                if (this.outgoing != null) {
-                    this.outgoing.stop();
-                    this.outgoing = null;
-                }
-                this.lastPose = pose;
-                this.poseConsumer.accept(pose);
-            }
-            if (holder[0] == this.active && holder[0].playback().isFinished() && !this.queue.isEmpty()) {
-                QueuedClip queued = this.queue.removeFirst();
-                startClip(queued.clip(), queued.transitionTicks());
-            }
-        }, this.eventConsumer);
+                    if (this.transitionTicks > 0 && !this.outgoingPose.isEmpty()
+                            && (this.outgoing == null || !this.outgoing.isStopped())) {
+                        double alpha = Math.min(1.0,
+                                (double) (this.transitionElapsedTicks + 1) / this.transitionTicks);
+                        Map<String, BonePose> blended = BonePoseBlender.blend(this.outgoingPose, pose, alpha);
+                        this.lastPose = blended;
+                        this.poseConsumer.accept(blended);
+                        this.transitionElapsedTicks++;
+                        if (this.transitionElapsedTicks >= this.transitionTicks) {
+                            if (this.outgoing != null) this.outgoing.stop();
+                            this.outgoing = null;
+                        }
+                    } else {
+                        if (this.outgoing != null) {
+                            this.outgoing.stop();
+                            this.outgoing = null;
+                        }
+                        this.lastPose = pose;
+                        this.poseConsumer.accept(pose);
+                    }
+                    if (holder[0] == this.active && holder[0].playback().isFinished() && !this.queue.isEmpty()) {
+                        QueuedClip queued = this.queue.removeFirst();
+                        startClip(queued.clip(), queued.transitionTicks());
+                    }
+                }, this::stop),
+                event -> runGuarded(() -> this.eventConsumer.accept(event), this::stop));
         holder[0] = next;
         this.active = next;
         next.playback().setSpeed(this.speed);
@@ -209,6 +211,19 @@ public final class PaperAnimationController {
         this.outgoingPose = Map.of();
         this.lastPose = Map.of();
         this.queue.clear();
+    }
+
+    static void runGuarded(Runnable callback, Runnable cleanup) {
+        try {
+            callback.run();
+        } catch (RuntimeException | Error exception) {
+            try {
+                cleanup.run();
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
+            throw exception;
+        }
     }
 
     public boolean isStopped() {
