@@ -189,7 +189,13 @@ public final class BedrockAssetLoader {
         if (value == null || !value.isJsonArray()) return fallback;
         JsonArray array = value.getAsJsonArray();
         if (array.size() != 3) throw new IllegalArgumentException(key + " must contain exactly 3 numbers");
-        return new GeometryAsset.Vector3(array.get(0).getAsDouble(), array.get(1).getAsDouble(), array.get(2).getAsDouble());
+        double x = array.get(0).getAsDouble();
+        double y = array.get(1).getAsDouble();
+        double z = array.get(2).getAsDouble();
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+            throw new IllegalArgumentException(key + " values must be finite");
+        }
+        return new GeometryAsset.Vector3(x, y, z);
     }
 
     private static String requiredString(JsonObject object, String key) {
@@ -205,7 +211,11 @@ public final class BedrockAssetLoader {
 
     private static double number(JsonObject object, String key, double fallback) {
         JsonElement value = object.get(key);
-        return value == null || value.isJsonNull() ? fallback : value.getAsDouble();
+        double result = value == null || value.isJsonNull() ? fallback : value.getAsDouble();
+        if (!Double.isFinite(result)) {
+            throw new IllegalArgumentException(key + " must be finite");
+        }
+        return result;
     }
 
     private static boolean bool(JsonObject object, String key, boolean fallback) {
