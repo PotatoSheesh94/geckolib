@@ -137,6 +137,29 @@ class BedrockAssetLoaderTest {
     }
 
     @Test
+    void rejectsTimelineEventsBeyondAnimationLength() {
+        String json = """
+                {"animations":{"animation.bad":{"animation_length":1,
+                "timeline":{"1.5":"too_late"}}}}
+                """;
+
+        assertThrows(IllegalArgumentException.class,
+                () -> loader.readAnimations(new StringReader(json)));
+    }
+
+    @Test
+    void acceptsTimelineEventsAtAnimationEnd() {
+        String json = """
+                {"animations":{"animation.end":{"animation_length":1,
+                "timeline":{"1.0":"end_marker"}}}}
+                """;
+
+        AnimationAsset.Clip clip = loader.readAnimations(new StringReader(json)).clips().get("animation.end");
+        assertEquals(1.0, clip.events().get(0).time(), 0.000001);
+        assertEquals("end_marker", clip.events().get(0).value());
+    }
+
+    @Test
     void rejectsNegativeAndNonFiniteAnimationLengths() {
         String negativeLength = """
                 {"animations":{"animation.bad":{"animation_length":-1}}}
