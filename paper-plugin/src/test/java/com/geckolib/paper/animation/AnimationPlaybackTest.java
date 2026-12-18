@@ -3,6 +3,7 @@ package com.geckolib.paper.animation;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.geckolib.paper.asset.AnimationAsset;
 import java.util.Map;
@@ -54,6 +55,28 @@ class AnimationPlaybackTest {
         playback.restart();
         assertTrue(playback.isPlaying());
         assertFalse(playback.isFinished());
+    }
+
+    @Test
+    void rejectsPlaybackSpeedMultiplicationOverflowWithoutCorruptingClock() {
+        AnimationPlayback playback = new AnimationPlayback(clip(AnimationAsset.LoopMode.LOOP));
+        playback.setSpeed(2);
+
+        assertThrows(IllegalArgumentException.class, () -> playback.advance(Double.MAX_VALUE));
+        assertEquals(0, playback.elapsedSeconds(), 0.000001);
+        assertEquals(0, playback.totalElapsedSeconds(), 0.000001);
+        assertTrue(playback.isPlaying());
+    }
+
+    @Test
+    void rejectsAccumulatedLoopTimeOverflowWithoutCorruptingClock() {
+        AnimationPlayback playback = new AnimationPlayback(clip(AnimationAsset.LoopMode.LOOP));
+        playback.advance(Double.MAX_VALUE);
+
+        assertThrows(IllegalArgumentException.class, () -> playback.advance(1));
+        assertEquals(Double.MAX_VALUE % 2, playback.elapsedSeconds(), 0.000001);
+        assertEquals(Double.MAX_VALUE, playback.totalElapsedSeconds());
+        assertTrue(playback.isPlaying());
     }
 
     private static AnimationAsset.Clip clip(AnimationAsset.LoopMode mode) {
