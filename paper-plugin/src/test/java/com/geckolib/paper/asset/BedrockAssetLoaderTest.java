@@ -54,7 +54,7 @@ class BedrockAssetLoaderTest {
                   {"description":{"identifier":"geometry.first","texture_width":64},
                    "bones":[{"name":"root"}]},
                   {"description":{"identifier":"geometry.second","texture_width":128,"texture_height":32},
-                   "bones":[{"name":"body","parent":"root"}]}
+                   "bones":[{"name":"body"}]}
                 ]}
                 """;
 
