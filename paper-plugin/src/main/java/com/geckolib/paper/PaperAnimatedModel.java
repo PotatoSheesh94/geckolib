@@ -47,8 +47,12 @@ public final class PaperAnimatedModel implements AutoCloseable {
             this.controllers = new PaperAnimationControllerGroup(runtime, geometry);
             this.controller = this.controllers.createController("main", this.renderer::apply, eventConsumer);
             runtime.registerModel(this);
-        } catch (RuntimeException exception) {
-            this.renderer.close();
+        } catch (RuntimeException | Error exception) {
+            try {
+                this.renderer.close();
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
             throw exception;
         }
     }
@@ -124,6 +128,7 @@ public final class PaperAnimatedModel implements AutoCloseable {
     /** Stops animation playback and removes all owned display entities. */
     @Override
     public void close() {
+        this.runtime.requireMainThread();
         if (this.closed) return;
         this.closed = true;
         this.controllers.stopAll();
