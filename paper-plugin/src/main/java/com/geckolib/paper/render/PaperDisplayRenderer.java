@@ -107,8 +107,12 @@ public final class PaperDisplayRenderer implements AutoCloseable {
                     this.displays.add(new CubeDisplay(bone, reference.cube(), display));
                 }
             }
-        } catch (RuntimeException exception) {
-            close();
+        } catch (RuntimeException | Error exception) {
+            try {
+                close();
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
             throw exception;
         }
     }
