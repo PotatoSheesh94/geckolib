@@ -45,8 +45,9 @@ public final class PaperAnimationInstance {
         if (this.stopped) return;
         boolean advancing = this.playback.isPlaying();
         double time = this.playback.advance(TICK_SECONDS);
-        if (advancing) dispatchEvents(time);
-        if (this.stopped) return;
+        if (!advancing) return;
+        dispatchEvents(time);
+        if (this.stopped || (!this.playback.isPlaying() && !this.playback.isFinished())) return;
         this.poseConsumer.accept(this.evaluator.evaluate(this.geometry, this.playback.clip(), time));
         if (this.playback.isFinished()) stop();
     }
