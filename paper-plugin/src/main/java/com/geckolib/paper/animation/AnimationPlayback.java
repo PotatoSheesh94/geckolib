@@ -8,6 +8,7 @@ import com.geckolib.paper.asset.AnimationAsset;
  */
 public final class AnimationPlayback {
     private final AnimationAsset.Clip clip;
+    private final Runnable mutationGuard;
     private double elapsedSeconds;
     private double totalElapsedSeconds;
     private double speed = 1;
@@ -15,13 +16,20 @@ public final class AnimationPlayback {
     private boolean finished;
 
     public AnimationPlayback(AnimationAsset.Clip clip) {
+        this(clip, () -> { });
+    }
+
+    /** Creates a playback clock whose mutations are restricted by the supplied runtime guard. */
+    public AnimationPlayback(AnimationAsset.Clip clip, Runnable mutationGuard) {
         if (clip == null) {
             throw new IllegalArgumentException("Animation clip cannot be null");
         }
         if (clip.lengthSeconds() < 0) {
             throw new IllegalArgumentException("Animation length cannot be negative");
         }
+        if (mutationGuard == null) throw new IllegalArgumentException("Mutation guard cannot be null");
         this.clip = clip;
+        this.mutationGuard = mutationGuard;
     }
 
     public AnimationAsset.Clip clip() {
@@ -52,6 +60,7 @@ public final class AnimationPlayback {
     }
 
     public void setSpeed(double speed) {
+        this.mutationGuard.run();
         if (!Double.isFinite(speed) || speed < 0) {
             throw new IllegalArgumentException("Animation speed must be finite and non-negative");
         }
@@ -59,14 +68,17 @@ public final class AnimationPlayback {
     }
 
     public void pause() {
+        this.mutationGuard.run();
         this.playing = false;
     }
 
     public void resume() {
+        this.mutationGuard.run();
         if (!this.finished) this.playing = true;
     }
 
     public void restart() {
+        this.mutationGuard.run();
         this.elapsedSeconds = 0;
         this.totalElapsedSeconds = 0;
         this.finished = false;
@@ -75,6 +87,7 @@ public final class AnimationPlayback {
 
     /** Advances the authoritative clock and returns the current clip time in seconds. */
     public double advance(double deltaSeconds) {
+        this.mutationGuard.run();
         if (!Double.isFinite(deltaSeconds) || deltaSeconds < 0) {
             throw new IllegalArgumentException("Delta must be finite and non-negative");
         }
