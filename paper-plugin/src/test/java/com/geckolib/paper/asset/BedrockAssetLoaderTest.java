@@ -105,6 +105,22 @@ class BedrockAssetLoaderTest {
     }
 
     @Test
+    void rejectsNonFiniteGeometryMetadataAndVectors() {
+        String infiniteTextureWidth = """
+                {"minecraft:geometry":[{"description":{"identifier":"geometry.bad","texture_width":1e309}}]}
+                """;
+        String infiniteBonePivot = """
+                {"minecraft:geometry":[{"description":{"identifier":"geometry.bad"},
+                "bones":[{"name":"root","pivot":[0,1e309,0]}]}]}
+                """;
+
+        assertThrows(IllegalArgumentException.class,
+                () -> loader.readGeometry(new StringReader(infiniteTextureWidth)));
+        assertThrows(IllegalArgumentException.class,
+                () -> loader.readGeometry(new StringReader(infiniteBonePivot)));
+    }
+
+    @Test
     void rejectsNegativeAndNonFiniteAnimationLengths() {
         String negativeLength = """
                 {"animations":{"animation.bad":{"animation_length":-1}}}
