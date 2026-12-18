@@ -1,6 +1,7 @@
 package com.geckolib.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.geckolib.paper.animation.AnimationPlayback;
 import com.geckolib.paper.animation.BonePose;
@@ -42,6 +43,7 @@ class PaperAnimationInstanceTest {
                         "start", "test:shot", "test:smoke", "start"),
                 received.subList(8, 16).stream().map(AnimationAsset.AnimationEvent::value).toList());
     }
+
     @Test
     void doesNotDispatchTimelineEventsUntilPausedPlaybackResumes() {
         List<AnimationAsset.AnimationEvent> events = List.of(
@@ -67,4 +69,30 @@ class PaperAnimationInstanceTest {
         assertEquals(0.05, playback.totalElapsedSeconds(), 0.000001);
     }
 
+    @Test
+    void stoppingFromTimelineCallbackAbortsRemainingEventsAndPoseUpdate() {
+        List<AnimationAsset.AnimationEvent> events = List.of(
+                new AnimationAsset.AnimationEvent(0.01, AnimationAsset.EventType.CUSTOM_INSTRUCTION, "cancel", null),
+                new AnimationAsset.AnimationEvent(0.02, AnimationAsset.EventType.SOUND, "test:later", null),
+                new AnimationAsset.AnimationEvent(0.03, AnimationAsset.EventType.PARTICLE, "test:also_later", null));
+        AnimationAsset.Clip clip = new AnimationAsset.Clip(
+                "test:cancel", 1.0, AnimationAsset.LoopMode.ONCE, Map.of(), events);
+        AnimationPlayback playback = new AnimationPlayback(clip);
+        List<String> received = new ArrayList<>();
+        int[] poseUpdates = {0};
+        PaperAnimationInstance[] holder = new PaperAnimationInstance[1];
+        GeometryAsset geometry = new GeometryAsset("geometry.test", 64, 64, 0, 0, List.of());
+        holder[0] = new PaperAnimationInstance(playback, geometry, new BonePoseEvaluator(),
+                poses -> poseUpdates[0]++,
+                event -> {
+                    received.add(event.value());
+                    holder[0].stop();
+                }, () -> { });
+
+        holder[0].tick();
+
+        assertEquals(List.of("cancel"), received);
+        assertEquals(0, poseUpdates[0]);
+        assertTrue(holder[0].isStopped());
+    }
 }
