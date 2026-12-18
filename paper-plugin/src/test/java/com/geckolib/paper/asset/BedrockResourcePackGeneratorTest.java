@@ -26,7 +26,7 @@ class BedrockResourcePackGeneratorTest {
                 List.of(new GeometryAsset.Bone("body", null,
                         new GeometryAsset.Vector3(0, 4, 0), new GeometryAsset.Vector3(0, 0, 0),
                         false, List.of(cube))));
-        byte[] pngHeader = {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
+        byte[] pngHeader = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=");
         Path output = temporaryDirectory.resolve("generated-pack.zip");
 
         List<BedrockResourcePackGenerator.GeneratedCubeModel> models =
@@ -59,11 +59,20 @@ class BedrockResourcePackGeneratorTest {
                         new GeometryAsset.Bone("arm!", null, null, null, false, List.of(cube)),
                         new GeometryAsset.Bone("arm?", null, null, null, false, List.of(cube))
                 ));
-        byte[] pngHeader = {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
+        byte[] pngHeader = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=");
 
         assertThrows(IllegalArgumentException.class, () ->
                 new BedrockResourcePackGenerator().generate(geometry, "test", "models/collision",
                         pngHeader, 99, temporaryDirectory.resolve("collision.zip")));
+    }
+
+    @Test
+    void rejectsPngSignatureWithoutValidImageData() {
+        GeometryAsset geometry = new GeometryAsset("geometry.empty", 64, 64, 0, 0, List.of());
+        byte[] signatureOnly = {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
+        assertThrows(IllegalArgumentException.class, () ->
+                new BedrockResourcePackGenerator().generate(geometry, "test", "empty",
+                        signatureOnly, 99, temporaryDirectory.resolve("signature-only.zip")));
     }
 
     @Test
@@ -77,7 +86,7 @@ class BedrockResourcePackGeneratorTest {
     @Test
     void rejectsUnsafeResourcePath() {
         GeometryAsset geometry = new GeometryAsset("geometry.empty", 64, 64, 0, 0, List.of());
-        byte[] pngHeader = {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
+        byte[] pngHeader = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=");
         assertThrows(IllegalArgumentException.class, () ->
                 new BedrockResourcePackGenerator().generate(geometry, "test", "../escape",
                         pngHeader, 99, temporaryDirectory.resolve("bad.zip")));

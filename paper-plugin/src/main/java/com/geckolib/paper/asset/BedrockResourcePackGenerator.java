@@ -7,6 +7,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import java.io.ByteArrayInputStream;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -20,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.zip.ZipEntry;
+import javax.imageio.ImageIO;
 import java.util.zip.ZipOutputStream;
 
 /**
@@ -57,7 +60,7 @@ public final class BedrockResourcePackGenerator {
                 || !Double.isFinite(geometry.textureHeight()) || geometry.textureHeight() <= 0) {
             throw new IllegalArgumentException("Geometry texture dimensions must be positive and finite");
         }
-        if (!isPng(texturePng)) throw new IllegalArgumentException("Texture must be a PNG image");
+        validatePng(texturePng);
 
         String textureId = namespace + ":entity/" + modelPath;
         Map<String, byte[]> entries = new LinkedHashMap<>();
@@ -179,12 +182,23 @@ public final class BedrockResourcePackGenerator {
         return array;
     }
 
-    private static boolean isPng(byte[] bytes) {
-        if (bytes.length < PNG_SIGNATURE.length) return false;
-        for (int i = 0; i < PNG_SIGNATURE.length; i++) {
-            if (bytes[i] != PNG_SIGNATURE[i]) return false;
+    private static void validatePng(byte[] bytes) {
+        if (bytes.length < PNG_SIGNATURE.length) {
+            throw new IllegalArgumentException("Texture must be a valid PNG image");
         }
-        return true;
+        for (int i = 0; i < PNG_SIGNATURE.length; i++) {
+            if (bytes[i] != PNG_SIGNATURE[i]) {
+                throw new IllegalArgumentException("Texture must be a valid PNG image");
+            }
+        }
+        try {
+            BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
+            if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
+                throw new IllegalArgumentException("Texture must be a decodable PNG image");
+            }
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("Texture must be a decodable PNG image", exception);
+        }
     }
 
     private static byte[] bytes(String value) {
