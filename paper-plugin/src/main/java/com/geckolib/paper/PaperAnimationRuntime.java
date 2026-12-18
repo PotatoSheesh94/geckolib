@@ -93,10 +93,19 @@ public final class PaperAnimationRuntime {
                 this.evaluator, poseConsumer, eventConsumer, () -> this.instances.remove(holder[0]));
         holder[0] = instance;
         this.instances.add(instance);
-        BukkitTask task = this.plugin.getServer().getScheduler().runTaskTimer(this.plugin,
-                instance::tick, 1L, 1L);
-        instance.attach(task);
-        return instance;
+        try {
+            BukkitTask task = this.plugin.getServer().getScheduler().runTaskTimer(this.plugin,
+                    instance::tick, 1L, 1L);
+            instance.attach(task);
+            return instance;
+        } catch (RuntimeException | Error exception) {
+            try {
+                instance.stop();
+            } catch (RuntimeException | Error cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
+            throw exception;
+        }
     }
 
     public void shutdown() {
