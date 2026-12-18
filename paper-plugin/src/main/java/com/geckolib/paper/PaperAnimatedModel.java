@@ -1,12 +1,10 @@
 package com.geckolib.paper;
 
-import com.geckolib.paper.animation.BonePose;
 import com.geckolib.paper.asset.AnimationAsset;
 import com.geckolib.paper.asset.BedrockResourcePackGenerator.GeneratedCubeModel;
 import com.geckolib.paper.asset.GeometryAsset;
 import com.geckolib.paper.render.PaperDisplayRenderer;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import org.bukkit.Location;
