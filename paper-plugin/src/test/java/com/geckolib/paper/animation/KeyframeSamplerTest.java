@@ -73,6 +73,26 @@ class KeyframeSamplerTest {
     }
 
     @Test
+    void appliesPostValueAtTheExactKeyframeTimestamp() {
+        var channel = JsonParser.parseString("""
+                {"0.0":[0,0,0],
+                 "0.5":{"pre":[1,1,1],"post":[4,4,4]},
+                 "1.0":[6,6,6]}
+                """);
+        assertEquals(new Vector3(4, 4, 4), sampler.sample(channel, 0.5, Vector3.zero()));
+        assertEquals(new Vector3(2.5, 2.5, 2.5), sampler.sample(channel, 0.25, Vector3.zero()));
+        assertEquals(new Vector3(5, 5, 5), sampler.sample(channel, 0.75, Vector3.zero()));
+    }
+
+    @Test
+    void acceptsUniformBedrockVectorArrays() {
+        var channel = JsonParser.parseString("""
+                {"0.0":[1],"1.0":[3]}
+                """);
+        assertEquals(new Vector3(2, 2, 2), sampler.sample(channel, 0.5, Vector3.zero()));
+    }
+
+    @Test
     void returnsFinalValueAfterLastKeyframe() {
         var channel = JsonParser.parseString("""
                 {"0.0":[1,1,1],"1.0":[3,3,3]}
