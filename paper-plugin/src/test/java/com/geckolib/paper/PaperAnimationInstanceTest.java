@@ -42,4 +42,29 @@ class PaperAnimationInstanceTest {
                         "start", "test:shot", "test:smoke", "start"),
                 received.subList(8, 16).stream().map(AnimationAsset.AnimationEvent::value).toList());
     }
+    @Test
+    void doesNotDispatchTimelineEventsUntilPausedPlaybackResumes() {
+        List<AnimationAsset.AnimationEvent> events = List.of(
+                new AnimationAsset.AnimationEvent(0.0, AnimationAsset.EventType.CUSTOM_INSTRUCTION, "start", null),
+                new AnimationAsset.AnimationEvent(0.05, AnimationAsset.EventType.SOUND, "test:resume", null));
+        AnimationAsset.Clip clip = new AnimationAsset.Clip(
+                "test:paused", 1.0, AnimationAsset.LoopMode.ONCE, Map.of(), events);
+        AnimationPlayback playback = new AnimationPlayback(clip);
+        List<AnimationAsset.AnimationEvent> received = new ArrayList<>();
+        GeometryAsset geometry = new GeometryAsset("geometry.test", 64, 64, 0, 0, List.of());
+        PaperAnimationInstance instance = new PaperAnimationInstance(
+                playback, geometry, new BonePoseEvaluator(), poses -> { }, received::add, () -> { });
+
+        instance.pause();
+        instance.tick();
+        assertEquals(List.of(), received);
+        assertEquals(0.0, playback.totalElapsedSeconds(), 0.000001);
+
+        instance.resume();
+        instance.tick();
+        assertEquals(List.of("start", "test:resume"),
+                received.stream().map(AnimationAsset.AnimationEvent::value).toList());
+        assertEquals(0.05, playback.totalElapsedSeconds(), 0.000001);
+    }
+
 }
