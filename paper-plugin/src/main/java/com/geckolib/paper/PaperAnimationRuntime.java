@@ -22,6 +22,7 @@ public final class PaperAnimationRuntime {
     private boolean stopped;
 
     public PaperAnimationRuntime(JavaPlugin plugin) {
+        if (plugin == null) throw new IllegalArgumentException("Plugin cannot be null");
         this.plugin = plugin;
     }
 
@@ -75,6 +76,8 @@ public final class PaperAnimationRuntime {
         if (!this.plugin.getServer().isPrimaryThread()) {
             throw new IllegalStateException("Animations must be started on the Paper main thread");
         }
+        if (geometry == null) throw new IllegalArgumentException("Geometry cannot be null");
+        if (clip == null) throw new IllegalArgumentException("Animation clip cannot be null");
         if (poseConsumer == null) throw new IllegalArgumentException("Pose consumer cannot be null");
         if (eventConsumer == null) throw new IllegalArgumentException("Event consumer cannot be null");
 
