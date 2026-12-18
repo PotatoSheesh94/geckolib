@@ -103,4 +103,19 @@ class BedrockAssetLoaderTest {
         assertEquals(AnimationAsset.LoopMode.HOLD, clip.loopMode());
         assertEquals("body", clip.bones().keySet().iterator().next());
     }
+
+    @Test
+    void rejectsNegativeAndNonFiniteAnimationLengths() {
+        String negativeLength = """
+                {"animations":{"animation.bad":{"animation_length":-1}}}
+                """;
+        String infiniteLength = """
+                {"animations":{"animation.bad":{"animation_length":1e309}}}
+                """;
+
+        assertThrows(IllegalArgumentException.class,
+                () -> loader.readAnimations(new StringReader(negativeLength)));
+        assertThrows(IllegalArgumentException.class,
+                () -> loader.readAnimations(new StringReader(infiniteLength)));
+    }
 }
