@@ -105,6 +105,22 @@ class BedrockAssetLoaderTest {
     }
 
     @Test
+    void rejectsInvalidGeometryDimensionsAndCubeSizes() {
+        String zeroTextureWidth = """
+                {"minecraft:geometry":[{"description":{"identifier":"geometry.bad","texture_width":0}}]}
+                """;
+        String negativeCubeSize = """
+                {"minecraft:geometry":[{"description":{"identifier":"geometry.bad"},
+                "bones":[{"name":"root","cubes":[{"origin":[0,0,0],"size":[1,-1,1]}]}]}]}
+                """;
+
+        assertThrows(IllegalArgumentException.class,
+                () -> loader.readGeometry(new StringReader(zeroTextureWidth)));
+        assertThrows(IllegalArgumentException.class,
+                () -> loader.readGeometry(new StringReader(negativeCubeSize)));
+    }
+
+    @Test
     void rejectsNonFiniteGeometryMetadataAndVectors() {
         String infiniteTextureWidth = """
                 {"minecraft:geometry":[{"description":{"identifier":"geometry.bad","texture_width":1e309}}]}
