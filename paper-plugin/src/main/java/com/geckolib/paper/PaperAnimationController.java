@@ -77,7 +77,9 @@ public final class PaperAnimationController {
         this.transitionElapsedTicks = 0;
 
         PaperAnimationInstance[] holder = new PaperAnimationInstance[1];
-        PaperAnimationInstance next = this.runtime.play(this.geometry, clip, pose ->
+        PaperAnimationInstance next;
+        try {
+            next = this.runtime.play(this.geometry, clip, pose ->
                 runGuarded(() -> {
                     if (holder[0] == this.outgoing) {
                         this.outgoingPose = pose;
@@ -110,6 +112,10 @@ public final class PaperAnimationController {
                     }
                 }, this::stop),
                 event -> runGuarded(() -> this.eventConsumer.accept(event), this::stop));
+        } catch (RuntimeException | Error exception) {
+            stop();
+            throw exception;
+        }
         holder[0] = next;
         this.active = next;
         next.playback().setSpeed(this.speed);
