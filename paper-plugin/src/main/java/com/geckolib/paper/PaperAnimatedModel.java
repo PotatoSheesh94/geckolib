@@ -131,8 +131,27 @@ public final class PaperAnimatedModel implements AutoCloseable {
         this.runtime.requireMainThread();
         if (this.closed) return;
         this.closed = true;
-        this.controllers.stopAll();
-        this.renderer.close();
-        this.controllersRuntimeUnregister();
+
+        Throwable failure = null;
+        try {
+            this.controllers.stopAll();
+        } catch (RuntimeException | Error exception) {
+            failure = exception;
+        }
+        try {
+            this.renderer.close();
+        } catch (RuntimeException | Error exception) {
+            if (failure == null) failure = exception;
+            else failure.addSuppressed(exception);
+        }
+        try {
+            this.controllersRuntimeUnregister();
+        } catch (RuntimeException | Error exception) {
+            if (failure == null) failure = exception;
+            else failure.addSuppressed(exception);
+        }
+
+        if (failure instanceof RuntimeException exception) throw exception;
+        if (failure instanceof Error error) throw error;
     }
 }
