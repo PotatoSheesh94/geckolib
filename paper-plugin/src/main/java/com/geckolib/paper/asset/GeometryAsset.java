@@ -41,8 +41,8 @@ public record GeometryAsset(String identifier, double textureWidth, double textu
                        int uvU, int uvV, Vector3 pivot, Vector3 rotation,
                        Map<String, FaceUv> faceUvs) {
         public Cube {
-            if (origin == null || size == null || pivot == null || rotation == null) {
-                throw new IllegalArgumentException("Cube origin, size, pivot, and rotation are required");
+            if (origin == null || size == null) {
+                throw new IllegalArgumentException("Cube origin and size are required");
             }
             if (size.x() < 0 || size.y() < 0 || size.z() < 0) {
                 throw new IllegalArgumentException("Cube dimensions must be non-negative");
@@ -58,7 +58,6 @@ public record GeometryAsset(String identifier, double textureWidth, double textu
         public Bone {
             if (name == null || name.isBlank()) throw new IllegalArgumentException("Bone name is required");
             if (parent != null && parent.isBlank()) throw new IllegalArgumentException("Bone parent cannot be blank");
-            if (pivot == null || rotation == null) throw new IllegalArgumentException("Bone pivot and rotation are required");
             if (cubes == null || locators == null) {
                 throw new IllegalArgumentException("Bone cubes and locators are required");
             }
