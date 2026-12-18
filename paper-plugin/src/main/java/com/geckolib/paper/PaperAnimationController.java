@@ -58,6 +58,7 @@ public final class PaperAnimationController {
 
     /** Starts or replaces the current clip, blending from the previous clip over the given ticks. */
     public PaperAnimationInstance play(AnimationAsset.Clip clip, int transitionTicks) {
+        this.runtime.requireMainThread();
         this.queue.clear();
         return startClip(clip, transitionTicks);
     }
@@ -122,6 +123,7 @@ public final class PaperAnimationController {
 
     /** Adds a clip to play after the current non-looping clip completes. */
     public void queue(AnimationAsset.Clip clip, int transitionTicks) {
+        this.runtime.requireMainThread();
         if (this.stopped) throw new IllegalStateException("Animation controller has stopped");
         if (clip == null) throw new IllegalArgumentException("Animation clip cannot be null");
         if (transitionTicks < 0) throw new IllegalArgumentException("Transition ticks cannot be negative");
@@ -137,6 +139,7 @@ public final class PaperAnimationController {
     }
 
     public void clearQueue() {
+        this.runtime.requireMainThread();
         this.queue.clear();
     }
 
@@ -154,6 +157,7 @@ public final class PaperAnimationController {
 
     /** Applies a GeckoLib-style controller state to all clips owned by this controller. */
     public void setState(State state) {
+        this.runtime.requireMainThread();
         if (state == null) throw new IllegalArgumentException("Controller state cannot be null");
         if (state == State.STOP) {
             this.state = State.STOP;
@@ -177,6 +181,7 @@ public final class PaperAnimationController {
 
     /** Changes playback speed for both sides of an active transition. */
     public void setSpeed(double speed) {
+        this.runtime.requireMainThread();
         if (this.stopped) throw new IllegalStateException("Animation controller has stopped");
         if (!Double.isFinite(speed) || speed < 0) {
             throw new IllegalArgumentException("Animation speed must be finite and non-negative");
@@ -188,6 +193,7 @@ public final class PaperAnimationController {
 
     /** Restarts the active clip and cancels any in-progress transition. */
     public void restart() {
+        this.runtime.requireMainThread();
         if (this.stopped) throw new IllegalStateException("Animation controller has stopped");
         if (this.active == null || this.active.isStopped()) return;
         if (this.outgoing != null) this.outgoing.stop();
@@ -201,6 +207,7 @@ public final class PaperAnimationController {
     }
 
     public void stop() {
+        this.runtime.requireMainThread();
         if (this.stopped) return;
         this.stopped = true;
         this.state = State.STOP;
