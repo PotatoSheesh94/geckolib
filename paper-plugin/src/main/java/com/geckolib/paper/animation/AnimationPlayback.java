@@ -84,8 +84,13 @@ public final class AnimationPlayback {
         }
 
         double delta = deltaSeconds * this.speed;
-        this.elapsedSeconds += delta;
-        this.totalElapsedSeconds += delta;
+        double nextElapsed = this.elapsedSeconds + delta;
+        double nextTotalElapsed = this.totalElapsedSeconds + delta;
+        if (!Double.isFinite(delta) || !Double.isFinite(nextElapsed) || !Double.isFinite(nextTotalElapsed)) {
+            throw new IllegalArgumentException("Animation advancement exceeds the finite playback time range");
+        }
+        this.elapsedSeconds = nextElapsed;
+        this.totalElapsedSeconds = nextTotalElapsed;
         double length = this.clip.lengthSeconds();
 
         switch (this.clip.loopMode()) {
