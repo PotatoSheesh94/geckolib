@@ -100,6 +100,7 @@ public final class PaperAnimationRuntime {
     }
 
     public void shutdown() {
+        requireMainThread();
         if (this.stopped) return;
         this.stopped = true;
         for (PaperAnimatedModel model : Set.copyOf(this.models)) model.close();
