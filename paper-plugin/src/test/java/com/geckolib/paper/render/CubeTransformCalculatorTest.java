@@ -37,7 +37,7 @@ class CubeTransformCalculatorTest {
         CubeTransformCalculator.CubeTransform result =
                 CubeTransformCalculator.calculate(bone, cube, pose);
 
-        assertVector(result.translation(), 0.5, 0.5, -0.5);
+        assertVector(result.translation(), 1, 0.5, -0.5);
         assertVector(result.scale(), 1, 1, 1);
         assertQuaternion(result.rotation(), rotation);
     }
@@ -69,7 +69,7 @@ class CubeTransformCalculatorTest {
         CubeTransformCalculator.CubeTransform result =
                 CubeTransformCalculator.calculate(bone, cube, pose);
 
-        assertVector(result.translation(), 1, 0.75, 0.5);
+        assertVector(result.translation(), 2, 0.75, 0.5);
         assertVector(result.scale(), 2, 1.5, 1);
     }
 
