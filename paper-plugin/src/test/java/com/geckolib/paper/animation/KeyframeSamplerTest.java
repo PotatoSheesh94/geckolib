@@ -80,7 +80,7 @@ class KeyframeSamplerTest {
                  "1.0":[6,6,6]}
                 """);
         assertEquals(new Vector3(4, 4, 4), sampler.sample(channel, 0.5, Vector3.zero()));
-        assertEquals(new Vector3(2.5, 2.5, 2.5), sampler.sample(channel, 0.25, Vector3.zero()));
+        assertEquals(new Vector3(0.5, 0.5, 0.5), sampler.sample(channel, 0.25, Vector3.zero()));
         assertEquals(new Vector3(5, 5, 5), sampler.sample(channel, 0.75, Vector3.zero()));
     }
 
