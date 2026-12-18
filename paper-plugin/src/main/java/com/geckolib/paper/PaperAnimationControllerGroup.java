@@ -106,9 +106,21 @@ public final class PaperAnimationControllerGroup {
         this.runtime.requireMainThread();
         if (this.stopped) return;
         this.stopped = true;
-        this.controllers.values().forEach(PaperAnimationController::stop);
+
+        Throwable failure = null;
+        for (PaperAnimationController controller : this.controllers.values()) {
+            try {
+                controller.stop();
+            } catch (RuntimeException | Error exception) {
+                if (failure == null) failure = exception;
+                else failure.addSuppressed(exception);
+            }
+        }
         this.controllers.clear();
         this.triggers.clear();
+
+        if (failure instanceof RuntimeException exception) throw exception;
+        if (failure instanceof Error error) throw error;
     }
 
     public boolean isStopped() {
