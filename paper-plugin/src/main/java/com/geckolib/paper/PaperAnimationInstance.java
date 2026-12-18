@@ -46,6 +46,7 @@ public final class PaperAnimationInstance {
         boolean advancing = this.playback.isPlaying();
         double time = this.playback.advance(TICK_SECONDS);
         if (advancing) dispatchEvents(time);
+        if (this.stopped) return;
         this.poseConsumer.accept(this.evaluator.evaluate(this.geometry, this.playback.clip(), time));
         if (this.playback.isFinished()) stop();
     }
@@ -56,13 +57,16 @@ public final class PaperAnimationInstance {
         if (this.playback.clip().loopMode() == AnimationAsset.LoopMode.LOOP && length > 0) {
             long firstCycle = (long) Math.floor(this.previousElapsedSeconds / length);
             long lastCycle = (long) Math.floor(elapsed / length);
-            for (long cycle = firstCycle; cycle <= lastCycle; cycle++) {
+            for (long cycle = firstCycle; cycle <= lastCycle && !this.stopped; cycle++) {
                 for (AnimationEvent event : this.playback.clip().events()) {
                     double eventTime = cycle * length + event.time();
                     boolean crossed = this.hasTicked
                             ? eventTime > this.previousElapsedSeconds && eventTime <= elapsed
                             : eventTime >= 0 && eventTime <= elapsed;
-                    if (crossed) this.eventConsumer.accept(event);
+                    if (crossed) {
+                        this.eventConsumer.accept(event);
+                        if (this.stopped) return;
+                    }
                 }
             }
         } else {
@@ -70,7 +74,10 @@ public final class PaperAnimationInstance {
                 boolean crossed = this.hasTicked
                         ? event.time() > this.previousElapsedSeconds && event.time() <= elapsed
                         : event.time() <= currentTime;
-                if (crossed) this.eventConsumer.accept(event);
+                if (crossed) {
+                    this.eventConsumer.accept(event);
+                    if (this.stopped) return;
+                }
             }
         }
         this.previousElapsedSeconds = elapsed;
