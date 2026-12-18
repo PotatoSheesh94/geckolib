@@ -15,6 +15,9 @@ public final class AnimationPlayback {
     private boolean finished;
 
     public AnimationPlayback(AnimationAsset.Clip clip) {
+        if (clip == null) {
+            throw new IllegalArgumentException("Animation clip cannot be null");
+        }
         if (clip.lengthSeconds() < 0) {
             throw new IllegalArgumentException("Animation length cannot be negative");
         }
