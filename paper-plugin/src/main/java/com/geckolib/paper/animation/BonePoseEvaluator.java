@@ -3,30 +3,42 @@ package com.geckolib.paper.animation;
 import com.geckolib.paper.asset.AnimationAsset;
 import com.geckolib.paper.asset.GeometryAsset;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 /** Evaluates an animation clip into server-authoritative local and world bone poses. */
 public final class BonePoseEvaluator {
     private final KeyframeSampler sampler = new KeyframeSampler();
 
     public Map<String, BonePose> evaluate(GeometryAsset geometry, AnimationAsset.Clip clip, double timeSeconds) {
+        if (geometry == null) throw new IllegalArgumentException("Geometry is required");
+        if (clip == null) throw new IllegalArgumentException("Animation clip is required");
         if (!Double.isFinite(timeSeconds) || timeSeconds < 0) {
             throw new IllegalArgumentException("Animation time must be finite and non-negative");
         }
         Map<String, GeometryAsset.Bone> bones = new LinkedHashMap<>();
-        for (GeometryAsset.Bone bone : geometry.bones()) bones.put(bone.name(), bone);
-        Map<String, BonePose> poses = new LinkedHashMap<>();
         for (GeometryAsset.Bone bone : geometry.bones()) {
-            evaluateBone(bone, bones, clip, timeSeconds, poses);
+            if (bones.putIfAbsent(bone.name(), bone) != null) {
+                throw new IllegalArgumentException("Duplicate geometry bone name: " + bone.name());
+            }
+        }
+        Map<String, BonePose> poses = new LinkedHashMap<>();
+        Set<String> evaluating = new LinkedHashSet<>();
+        for (GeometryAsset.Bone bone : geometry.bones()) {
+            evaluateBone(bone, bones, clip, timeSeconds, poses, evaluating);
         }
         return Map.copyOf(poses);
     }
 
     private BonePose evaluateBone(GeometryAsset.Bone bone, Map<String, GeometryAsset.Bone> bones,
                                   AnimationAsset.Clip clip, double timeSeconds,
-                                  Map<String, BonePose> poses) {
+                                  Map<String, BonePose> poses, Set<String> evaluating) {
         BonePose existing = poses.get(bone.name());
         if (existing != null) return existing;
+        if (!evaluating.add(bone.name())) {
+            throw new IllegalArgumentException("Cyclic geometry bone hierarchy involving: " + bone.name());
+        }
 
         AnimationAsset.BoneChannels channels = clip.bones().get(bone.name());
         Vector3 position = channels == null ? Vector3.zero()
@@ -41,8 +53,11 @@ public final class BonePoseEvaluator {
         GeometryAsset.Bone parentBone = null;
         if (bone.parent() != null) {
             parentBone = bones.get(bone.parent());
-            if (parentBone == null) throw new IllegalArgumentException("Missing parent bone: " + bone.parent());
-            parentPose = evaluateBone(parentBone, bones, clip, timeSeconds, poses);
+            if (parentBone == null) {
+                throw new IllegalArgumentException("Missing parent bone '" + bone.parent()
+                        + "' referenced by '" + bone.name() + "'");
+            }
+            parentPose = evaluateBone(parentBone, bones, clip, timeSeconds, poses, evaluating);
         }
 
         Vector3 bonePivot = fromGeometry(bone.pivot());
@@ -66,6 +81,7 @@ public final class BonePoseEvaluator {
 
         BonePose pose = new BonePose(localPosition, rotation, scale, worldPosition, worldRotation, worldScale);
         poses.put(bone.name(), pose);
+        evaluating.remove(bone.name());
         return pose;
     }
 
