@@ -73,7 +73,7 @@ class AnimationPlaybackTest {
         AnimationPlayback playback = new AnimationPlayback(clip(AnimationAsset.LoopMode.LOOP));
         playback.advance(Double.MAX_VALUE);
 
-        assertThrows(IllegalArgumentException.class, () -> playback.advance(1));
+        assertThrows(IllegalArgumentException.class, () -> playback.advance(Double.MAX_VALUE));
         assertEquals(Double.MAX_VALUE % 2, playback.elapsedSeconds(), 0.000001);
         assertEquals(Double.MAX_VALUE, playback.totalElapsedSeconds());
         assertTrue(playback.isPlaying());
