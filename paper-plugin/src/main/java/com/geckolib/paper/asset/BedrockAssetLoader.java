@@ -12,15 +12,32 @@ import java.util.Map;
 
 /** Reads GeckoLib/Bedrock geometry and animation JSON without Minecraft client classes. */
 public final class BedrockAssetLoader {
+    /**
+     * Reads the first geometry for backwards compatibility with single-model callers.
+     * Use {@link #readGeometries(Reader)} when the Bedrock file contains multiple geometries.
+     */
     public GeometryAsset readGeometry(Reader reader) {
+        return readGeometries(reader).get(0);
+    }
+
+    /** Reads every geometry entry in the Bedrock minecraft:geometry array, preserving source order. */
+    public List<GeometryAsset> readGeometries(Reader reader) {
         JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
         JsonArray geometries = root.getAsJsonArray("minecraft:geometry");
         if (geometries == null || geometries.isEmpty()) {
             throw new IllegalArgumentException("Missing minecraft:geometry array");
         }
 
-        JsonObject geometry = geometries.get(0).getAsJsonObject();
+        List<GeometryAsset> assets = new ArrayList<>(geometries.size());
+        for (JsonElement element : geometries) {
+            assets.add(readGeometry(element.getAsJsonObject()));
+        }
+        return List.copyOf(assets);
+    }
+
+    private static GeometryAsset readGeometry(JsonObject geometry) {
         JsonObject description = geometry.getAsJsonObject("description");
+        if (description == null) throw new IllegalArgumentException("Missing geometry description");
         String identifier = requiredString(description, "identifier");
         double textureWidth = number(description, "texture_width", 64);
         double textureHeight = number(description, "texture_height", 64);
