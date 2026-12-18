@@ -11,6 +11,11 @@ import org.junit.jupiter.api.Test;
 
 class AnimationPlaybackTest {
     @Test
+    void rejectsNullClipWithClearArgumentError() {
+        assertThrows(IllegalArgumentException.class, () -> new AnimationPlayback(null));
+    }
+
+    @Test
     void loopsWithoutLosingOverflowTime() {
         AnimationPlayback playback = new AnimationPlayback(clip(AnimationAsset.LoopMode.LOOP));
         assertEquals(0.25, playback.advance(2.25), 0.000001);
