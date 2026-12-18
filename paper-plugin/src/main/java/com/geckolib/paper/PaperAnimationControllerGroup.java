@@ -31,6 +31,7 @@ public final class PaperAnimationControllerGroup {
     public PaperAnimationController createController(String name,
             Consumer<Map<String, BonePose>> poseConsumer,
             Consumer<AnimationAsset.AnimationEvent> eventConsumer) {
+        this.runtime.requireMainThread();
         ensureActive();
         requireName(name, "Controller name");
         if (this.controllers.containsKey(name)) {
@@ -48,10 +49,12 @@ public final class PaperAnimationControllerGroup {
     }
 
     public PaperAnimationController controller(String name) {
+        this.runtime.requireMainThread();
         return this.controllers.get(name);
     }
 
     public boolean removeController(String name) {
+        this.runtime.requireMainThread();
         PaperAnimationController removed = this.controllers.remove(name);
         if (removed == null) return false;
         removed.stop();
@@ -62,6 +65,7 @@ public final class PaperAnimationControllerGroup {
     /** Registers a named animation trigger routed to an existing controller. */
     public void registerTrigger(String triggerName, String controllerName,
                                 AnimationAsset.Clip clip, int transitionTicks) {
+        this.runtime.requireMainThread();
         ensureActive();
         requireName(triggerName, "Trigger name");
         requireName(controllerName, "Controller name");
@@ -80,6 +84,7 @@ public final class PaperAnimationControllerGroup {
 
     /** Plays a registered trigger. Returns false when no trigger with that name exists. */
     public boolean trigger(String triggerName) {
+        this.runtime.requireMainThread();
         ensureActive();
         Trigger trigger = this.triggers.get(triggerName);
         if (trigger == null) return false;
@@ -98,6 +103,7 @@ public final class PaperAnimationControllerGroup {
     }
 
     public void stopAll() {
+        this.runtime.requireMainThread();
         if (this.stopped) return;
         this.stopped = true;
         this.controllers.values().forEach(PaperAnimationController::stop);
