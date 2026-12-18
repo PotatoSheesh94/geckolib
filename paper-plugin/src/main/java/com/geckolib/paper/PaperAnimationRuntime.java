@@ -90,7 +90,8 @@ public final class PaperAnimationRuntime {
         AnimationPlayback playback = new AnimationPlayback(clip);
         PaperAnimationInstance[] holder = new PaperAnimationInstance[1];
         PaperAnimationInstance instance = new PaperAnimationInstance(playback, geometry,
-                this.evaluator, poseConsumer, eventConsumer, () -> this.instances.remove(holder[0]));
+                this.evaluator, poseConsumer, eventConsumer, () -> this.instances.remove(holder[0]),
+                this::requireMainThread);
         holder[0] = instance;
         this.instances.add(instance);
         try {
