@@ -13,6 +13,13 @@ public record AnimationAsset(Map<String, Clip> clips) {
     public record Clip(String name, double lengthSeconds, LoopMode loopMode,
                        Map<String, BoneChannels> bones, List<AnimationEvent> events) {
         public Clip {
+            if (name == null || name.isBlank()) {
+                throw new IllegalArgumentException("Animation clip name is required");
+            }
+            if (!Double.isFinite(lengthSeconds) || lengthSeconds < 0) {
+                throw new IllegalArgumentException("Animation length must be finite and non-negative");
+            }
+            if (loopMode == null) throw new IllegalArgumentException("Animation loop mode is required");
             bones = Map.copyOf(bones);
             events = events.stream().sorted(java.util.Comparator.comparingDouble(AnimationEvent::time)).toList();
         }
