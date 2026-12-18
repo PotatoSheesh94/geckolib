@@ -70,6 +70,28 @@ class PaperAnimationInstanceTest {
     }
 
     @Test
+    void pausedPlaybackDoesNotPublishPosesUntilResumed() {
+        AnimationAsset.Clip clip = new AnimationAsset.Clip(
+                "test:paused_pose", 1.0, AnimationAsset.LoopMode.ONCE, Map.of());
+        AnimationPlayback playback = new AnimationPlayback(clip);
+        int[] poseUpdates = {0};
+        GeometryAsset geometry = new GeometryAsset("geometry.test", 64, 64, 0, 0, List.of());
+        PaperAnimationInstance instance = new PaperAnimationInstance(
+                playback, geometry, new BonePoseEvaluator(), poses -> poseUpdates[0]++,
+                event -> { }, () -> { });
+
+        instance.pause();
+        instance.tick();
+        assertEquals(0, poseUpdates[0]);
+        assertEquals(0.0, playback.totalElapsedSeconds(), 0.000001);
+
+        instance.resume();
+        instance.tick();
+        assertEquals(1, poseUpdates[0]);
+        assertEquals(0.05, playback.totalElapsedSeconds(), 0.000001);
+    }
+
+    @Test
     void stoppingFromTimelineCallbackAbortsRemainingEventsAndPoseUpdate() {
         List<AnimationAsset.AnimationEvent> events = List.of(
                 new AnimationAsset.AnimationEvent(0.01, AnimationAsset.EventType.CUSTOM_INSTRUCTION, "cancel", null),
