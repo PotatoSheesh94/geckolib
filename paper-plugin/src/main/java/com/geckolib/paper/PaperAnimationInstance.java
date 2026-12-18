@@ -22,6 +22,7 @@ public final class PaperAnimationInstance {
     private boolean hasTicked;
     private double previousElapsedSeconds;
     private final Runnable onStop;
+    private final Runnable mainThreadGuard;
     private BukkitTask task;
     private boolean stopped;
 
@@ -29,12 +30,21 @@ public final class PaperAnimationInstance {
                            BonePoseEvaluator evaluator,
                            Consumer<Map<String, BonePose>> poseConsumer,
                            Consumer<AnimationEvent> eventConsumer, Runnable onStop) {
+        this(playback, geometry, evaluator, poseConsumer, eventConsumer, onStop, () -> { });
+    }
+
+    PaperAnimationInstance(AnimationPlayback playback, GeometryAsset geometry,
+                           BonePoseEvaluator evaluator,
+                           Consumer<Map<String, BonePose>> poseConsumer,
+                           Consumer<AnimationEvent> eventConsumer, Runnable onStop,
+                           Runnable mainThreadGuard) {
         this.playback = playback;
         this.geometry = geometry;
         this.evaluator = evaluator;
         this.poseConsumer = poseConsumer;
         this.eventConsumer = eventConsumer;
         this.onStop = onStop;
+        this.mainThreadGuard = mainThreadGuard;
     }
 
     void attach(BukkitTask task) {
@@ -95,14 +105,17 @@ public final class PaperAnimationInstance {
     }
 
     public void pause() {
+        this.mainThreadGuard.run();
         this.playback.pause();
     }
 
     public void resume() {
+        this.mainThreadGuard.run();
         this.playback.resume();
     }
 
     public void restart() {
+        this.mainThreadGuard.run();
         if (this.stopped) throw new IllegalStateException("Animation instance has stopped");
         this.playback.restart();
         this.previousElapsedSeconds = 0;
@@ -110,6 +123,7 @@ public final class PaperAnimationInstance {
     }
 
     public void stop() {
+        this.mainThreadGuard.run();
         if (this.stopped) return;
         this.stopped = true;
         if (this.task != null) this.task.cancel();
