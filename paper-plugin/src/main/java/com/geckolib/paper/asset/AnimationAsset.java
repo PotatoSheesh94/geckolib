@@ -23,13 +23,13 @@ public record AnimationAsset(Map<String, Clip> clips) {
             if (bones == null) throw new IllegalArgumentException("Animation bone channels are required");
             if (events == null) throw new IllegalArgumentException("Animation events are required");
             bones = Map.copyOf(bones);
-            events = events.stream().sorted(java.util.Comparator.comparingDouble(AnimationEvent::time)).toList();
             for (AnimationEvent event : events) {
                 if (event == null) throw new IllegalArgumentException("Animation events cannot contain null entries");
                 if (event.time() > lengthSeconds) {
                     throw new IllegalArgumentException("Animation event time cannot exceed the clip length");
                 }
             }
+            events = events.stream().sorted(java.util.Comparator.comparingDouble(AnimationEvent::time)).toList();
         }
 
         public Clip(String name, double lengthSeconds, LoopMode loopMode, Map<String, BoneChannels> bones) {
