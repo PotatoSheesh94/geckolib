@@ -17,6 +17,7 @@ import org.bukkit.scheduler.BukkitTask;
 public final class PaperAnimationRuntime {
     private final JavaPlugin plugin;
     private final Set<PaperAnimationInstance> instances = new HashSet<>();
+    private final Set<PaperAnimatedModel> models = new HashSet<>();
     private final BonePoseEvaluator evaluator = new BonePoseEvaluator();
     private boolean stopped;
 
@@ -34,6 +35,25 @@ public final class PaperAnimationRuntime {
 
     public int activeAnimationCount() {
         return this.instances.size();
+    }
+
+    /** Returns the number of animated models owned by this runtime. */
+    public int managedModelCount() {
+        return this.models.size();
+    }
+
+    void registerModel(PaperAnimatedModel model) {
+        if (this.stopped || !this.plugin.isEnabled()) {
+            throw new IllegalStateException("GeckoLib Paper runtime is not active");
+        }
+        if (!this.plugin.getServer().isPrimaryThread()) {
+            throw new IllegalStateException("Animated models must be managed on the Paper main thread");
+        }
+        this.models.add(model);
+    }
+
+    void unregisterModel(PaperAnimatedModel model) {
+        this.models.remove(model);
     }
 
     /**
@@ -73,6 +93,8 @@ public final class PaperAnimationRuntime {
     public void shutdown() {
         if (this.stopped) return;
         this.stopped = true;
+        for (PaperAnimatedModel model : Set.copyOf(this.models)) model.close();
+        this.models.clear();
         for (PaperAnimationInstance instance : Set.copyOf(this.instances)) instance.stop();
         this.instances.clear();
     }
