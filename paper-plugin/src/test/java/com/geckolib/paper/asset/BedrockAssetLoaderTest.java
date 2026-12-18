@@ -48,6 +48,27 @@ class BedrockAssetLoaderTest {
     }
 
     @Test
+    void readsEveryGeometryEntryAndKeepsSingleGeometryCompatibility() {
+        String json = """
+                {"minecraft:geometry":[
+                  {"description":{"identifier":"geometry.first","texture_width":64},
+                   "bones":[{"name":"root"}]},
+                  {"description":{"identifier":"geometry.second","texture_width":128,"texture_height":32},
+                   "bones":[{"name":"body","parent":"root"}]}
+                ]}
+                """;
+
+        java.util.List<GeometryAsset> geometries = loader.readGeometries(new StringReader(json));
+
+        assertEquals(2, geometries.size());
+        assertEquals("geometry.first", geometries.get(0).identifier());
+        assertEquals("geometry.second", geometries.get(1).identifier());
+        assertEquals(128.0, geometries.get(1).textureWidth(), 0.000001);
+        assertEquals("root", loader.readGeometry(new StringReader(json)).bones().isEmpty()
+                ? null : geometries.get(0).bones().get(0).name());
+    }
+
+    @Test
     void rejectsUnknownBoneParents() {
         String json = """
                 {"minecraft:geometry":[{"description":{"identifier":"geometry.bad"},
