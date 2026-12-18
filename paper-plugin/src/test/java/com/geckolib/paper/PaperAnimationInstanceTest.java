@@ -1,6 +1,7 @@
 package com.geckolib.paper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.geckolib.paper.animation.AnimationPlayback;
@@ -116,5 +117,39 @@ class PaperAnimationInstanceTest {
         assertEquals(List.of("cancel"), received);
         assertEquals(0, poseUpdates[0]);
         assertTrue(holder[0].isStopped());
+    }
+
+    @Test
+    void eventCallbackFailureStopsInstanceAndRunsCleanup() {
+        AnimationAsset.Clip clip = new AnimationAsset.Clip(
+                "test:event_failure", 1.0, AnimationAsset.LoopMode.ONCE, Map.of(),
+                List.of(new AnimationAsset.AnimationEvent(
+                        0.0, AnimationAsset.EventType.CUSTOM_INSTRUCTION, "fail", null)));
+        int[] cleanupCalls = {0};
+        GeometryAsset geometry = new GeometryAsset("geometry.test", 64, 64, 0, 0, List.of());
+        PaperAnimationInstance instance = new PaperAnimationInstance(
+                new AnimationPlayback(clip), geometry, new BonePoseEvaluator(), poses -> { },
+                event -> { throw new IllegalStateException("event callback failed"); },
+                () -> cleanupCalls[0]++);
+
+        assertThrows(IllegalStateException.class, instance::tick);
+        assertTrue(instance.isStopped());
+        assertEquals(1, cleanupCalls[0]);
+    }
+
+    @Test
+    void poseCallbackFailureStopsInstanceAndRunsCleanup() {
+        AnimationAsset.Clip clip = new AnimationAsset.Clip(
+                "test:pose_failure", 1.0, AnimationAsset.LoopMode.ONCE, Map.of());
+        int[] cleanupCalls = {0};
+        GeometryAsset geometry = new GeometryAsset("geometry.test", 64, 64, 0, 0, List.of());
+        PaperAnimationInstance instance = new PaperAnimationInstance(
+                new AnimationPlayback(clip), geometry, new BonePoseEvaluator(),
+                poses -> { throw new IllegalStateException("pose callback failed"); },
+                event -> { }, () -> cleanupCalls[0]++);
+
+        assertThrows(IllegalStateException.class, instance::tick);
+        assertTrue(instance.isStopped());
+        assertEquals(1, cleanupCalls[0]);
     }
 }
