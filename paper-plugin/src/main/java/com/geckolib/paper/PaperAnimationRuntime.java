@@ -112,9 +112,29 @@ public final class PaperAnimationRuntime {
         requireMainThread();
         if (this.stopped) return;
         this.stopped = true;
-        for (PaperAnimatedModel model : Set.copyOf(this.models)) model.close();
+
+        Throwable failure = null;
+        for (PaperAnimatedModel model : Set.copyOf(this.models)) {
+            try {
+                model.close();
+            } catch (RuntimeException | Error exception) {
+                if (failure == null) failure = exception;
+                else failure.addSuppressed(exception);
+            }
+        }
         this.models.clear();
-        for (PaperAnimationInstance instance : Set.copyOf(this.instances)) instance.stop();
+
+        for (PaperAnimationInstance instance : Set.copyOf(this.instances)) {
+            try {
+                instance.stop();
+            } catch (RuntimeException | Error exception) {
+                if (failure == null) failure = exception;
+                else failure.addSuppressed(exception);
+            }
+        }
         this.instances.clear();
+
+        if (failure instanceof RuntimeException exception) throw exception;
+        if (failure instanceof Error error) throw error;
     }
 }
