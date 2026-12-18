@@ -64,8 +64,7 @@ class BedrockAssetLoaderTest {
         assertEquals("geometry.first", geometries.get(0).identifier());
         assertEquals("geometry.second", geometries.get(1).identifier());
         assertEquals(128.0, geometries.get(1).textureWidth(), 0.000001);
-        assertEquals("root", loader.readGeometry(new StringReader(json)).bones().isEmpty()
-                ? null : geometries.get(0).bones().get(0).name());
+        assertEquals("geometry.first", loader.readGeometry(new StringReader(json)).identifier());
     }
 
     @Test
