@@ -18,6 +18,7 @@ import org.bukkit.Material;
  * are updated by the server and replicated to clients through normal entity tracking.</p>
  */
 public final class PaperAnimatedModel implements AutoCloseable {
+    private final PaperAnimationRuntime runtime;
     private final PaperDisplayRenderer renderer;
     private final PaperAnimationControllerGroup controllers;
     private final PaperAnimationController controller;
@@ -38,13 +39,14 @@ public final class PaperAnimatedModel implements AutoCloseable {
                               GeometryAsset geometry, List<GeneratedCubeModel> generatedModels,
                               Material baseMaterial,
                               Consumer<AnimationAsset.AnimationEvent> eventConsumer) {
-        Objects.requireNonNull(runtime, "runtime");
+        this.runtime = Objects.requireNonNull(runtime, "runtime");
         Objects.requireNonNull(geometry, "geometry");
         Objects.requireNonNull(eventConsumer, "eventConsumer");
         this.renderer = new PaperDisplayRenderer(anchor, geometry, generatedModels, baseMaterial);
         try {
             this.controllers = new PaperAnimationControllerGroup(runtime, geometry);
             this.controller = this.controllers.createController("main", this.renderer::apply, eventConsumer);
+            runtime.registerModel(this);
         } catch (RuntimeException exception) {
             this.renderer.close();
             throw exception;
@@ -111,6 +113,10 @@ public final class PaperAnimatedModel implements AutoCloseable {
         return this.controllers;
     }
 
+    private void controllersRuntimeUnregister() {
+        this.runtime.unregisterModel(this);
+    }
+
     private void ensureOpen() {
         if (this.closed) throw new IllegalStateException("Animated model is closed");
     }
@@ -122,5 +128,6 @@ public final class PaperAnimatedModel implements AutoCloseable {
         this.closed = true;
         this.controllers.stopAll();
         this.renderer.close();
+        this.controllersRuntimeUnregister();
     }
 }
