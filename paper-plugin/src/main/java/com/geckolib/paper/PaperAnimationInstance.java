@@ -43,13 +43,18 @@ public final class PaperAnimationInstance {
 
     void tick() {
         if (this.stopped) return;
-        boolean advancing = this.playback.isPlaying();
-        double time = this.playback.advance(TICK_SECONDS);
-        if (!advancing) return;
-        dispatchEvents(time);
-        if (this.stopped || (!this.playback.isPlaying() && !this.playback.isFinished())) return;
-        this.poseConsumer.accept(this.evaluator.evaluate(this.geometry, this.playback.clip(), time));
-        if (this.playback.isFinished()) stop();
+        try {
+            boolean advancing = this.playback.isPlaying();
+            double time = this.playback.advance(TICK_SECONDS);
+            if (!advancing) return;
+            dispatchEvents(time);
+            if (this.stopped || (!this.playback.isPlaying() && !this.playback.isFinished())) return;
+            this.poseConsumer.accept(this.evaluator.evaluate(this.geometry, this.playback.clip(), time));
+            if (this.playback.isFinished()) stop();
+        } catch (RuntimeException | Error exception) {
+            stop();
+            throw exception;
+        }
     }
 
     private void dispatchEvents(double currentTime) {
