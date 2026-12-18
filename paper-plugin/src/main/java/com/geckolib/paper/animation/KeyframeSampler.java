@@ -17,13 +17,12 @@ public final class KeyframeSampler {
         LINEAR, STEP, EASING, CATMULL_ROM
     }
 
-    private static final double KEYFRAME_EPSILON = 1.0E-6;
-
-    private record Point(double time, Vector3 value, Interpolation interpolation,
+    private record Point(double time, Vector3 pre, Vector3 post, Interpolation interpolation,
                          String easing, Double easingArgument) {}
 
     public Vector3 sample(JsonElement channel, double time, Vector3 fallback) {
         if (channel == null || channel.isJsonNull()) return fallback;
+        if (!Double.isFinite(time)) throw new IllegalArgumentException("Animation time must be finite");
         if (channel.isJsonArray()) return vector(channel.getAsJsonArray());
         if (!channel.isJsonObject()) throw new IllegalArgumentException("Animation channel must be an array or object");
 
@@ -43,81 +42,65 @@ public final class KeyframeSampler {
             if (!Double.isFinite(timestamp) || timestamp < 0) {
                 throw new IllegalArgumentException("Keyframe timestamp must be finite and non-negative");
             }
-            addKeyframePoints(entry.getValue(), timestamp, points, Interpolation.LINEAR, null, null);
+            points.add(parsePoint(entry.getValue(), timestamp));
         }
         if (points.isEmpty()) return fallback;
         points.sort(Comparator.comparingDouble(Point::time));
 
         Point first = points.get(0);
-        if (time <= first.time()) return first.value();
+        if (time < first.time()) return first.pre();
+        if (time == first.time()) return first.post();
         for (int i = 1; i < points.size(); i++) {
             Point next = points.get(i);
             Point previous = points.get(i - 1);
-            if (time <= next.time()) {
-                if (previous.interpolation() == Interpolation.STEP || next.time() == previous.time()) {
-                    return previous.value();
-                }
+            if (time == next.time()) return next.post();
+            if (time < next.time()) {
+                if (previous.interpolation() == Interpolation.STEP) return previous.post();
                 double alpha = (time - previous.time()) / (next.time() - previous.time());
                 if (previous.interpolation() == Interpolation.EASING && previous.easing() != null) {
                     alpha = EasingFunctions.apply(previous.easing(), alpha, previous.easingArgument());
                 }
                 if (previous.interpolation() == Interpolation.CATMULL_ROM) {
-                    Vector3 before = points.get(Math.max(0, i - 2)).value();
-                    Vector3 after = points.get(Math.min(points.size() - 1, i + 1)).value();
-                    return catmullRom(before, previous.value(), next.value(), after, alpha);
+                    Vector3 before = points.get(Math.max(0, i - 2)).post();
+                    Vector3 after = points.get(Math.min(points.size() - 1, i + 1)).pre();
+                    return catmullRom(before, previous.post(), next.pre(), after, alpha);
                 }
-                return Vector3.lerp(previous.value(), next.value(), alpha);
+                return Vector3.lerp(previous.post(), next.pre(), alpha);
             }
         }
-        return points.get(points.size() - 1).value();
+        return points.get(points.size() - 1).post();
     }
 
-    private static void addKeyframePoints(JsonElement source, double timestamp, List<Point> points,
-                                          Interpolation inheritedInterpolation, String inheritedEasing,
-                                          Double inheritedArgument) {
+    private static Point parsePoint(JsonElement source, double timestamp) {
         if (source == null || source.isJsonNull()) {
             throw new IllegalArgumentException("Animation keyframe cannot be null");
         }
         if (!source.isJsonObject()) {
-            points.add(new Point(timestamp, vector(source), inheritedInterpolation,
-                    inheritedEasing, inheritedArgument));
-            return;
+            Vector3 value = vector(source);
+            return new Point(timestamp, value, value, Interpolation.LINEAR, null, null);
         }
 
         JsonObject keyframe = source.getAsJsonObject();
         if (isVectorObject(keyframe)) {
-            points.add(new Point(timestamp, vector(keyframe), inheritedInterpolation,
-                    inheritedEasing, inheritedArgument));
-            return;
+            Vector3 value = vector(keyframe);
+            return new Point(timestamp, value, value, Interpolation.LINEAR, null, null);
         }
 
         Interpolation mode = keyframe.has("lerp_mode") || keyframe.has("easing")
-                ? interpolation(keyframe) : inheritedInterpolation;
+                ? interpolation(keyframe) : Interpolation.LINEAR;
         String easing = string(keyframe, "easing");
-        if (easing == null) easing = inheritedEasing;
         Double argument = firstNumber(keyframe.get("easingArgs"));
-        if (argument == null) argument = inheritedArgument;
+        JsonElement vector = keyframe.get("vector");
+        JsonElement preElement = keyframe.get("pre");
+        JsonElement postElement = keyframe.get("post");
 
-        JsonElement pre = keyframe.get("pre");
-        JsonElement post = keyframe.get("post");
-        JsonElement value = keyframe.get("vector");
-        if (pre != null && !pre.isJsonNull()) {
-            points.add(new Point(timestamp - KEYFRAME_EPSILON,
-                    nestedVector(pre), nestedInterpolation(pre, mode),
-                    nestedEasing(pre, easing), nestedEasingArgument(pre, argument)));
+        JsonElement shared = vector != null && !vector.isJsonNull() ? vector : null;
+        if (preElement == null || preElement.isJsonNull()) preElement = shared != null ? shared : postElement;
+        if (postElement == null || postElement.isJsonNull()) postElement = shared != null ? shared : preElement;
+        if (preElement == null || preElement.isJsonNull() || postElement == null || postElement.isJsonNull()) {
+            throw new IllegalArgumentException("Keyframe must contain a vector, pre, or post value");
         }
-        if (value != null && !value.isJsonNull()) {
-            points.add(new Point(timestamp, vector(value), mode, easing, argument));
-        } else if ((pre == null || pre.isJsonNull()) && post != null && !post.isJsonNull()) {
-            // Accept the earlier simplified {post:[...]} representation as a value at this timestamp.
-            points.add(new Point(timestamp, nestedVector(post), nestedInterpolation(post, mode),
-                    nestedEasing(post, easing), nestedEasingArgument(post, argument)));
-        }
-        if (post != null && !post.isJsonNull() && value != null && !value.isJsonNull()) {
-            points.add(new Point(timestamp + KEYFRAME_EPSILON,
-                    nestedVector(post), nestedInterpolation(post, mode),
-                    nestedEasing(post, easing), nestedEasingArgument(post, argument)));
-        }
+        return new Point(timestamp, nestedVector(preElement), nestedVector(postElement), mode, easing, argument);
     }
 
     private static Vector3 nestedVector(JsonElement value) {
@@ -125,30 +108,6 @@ public final class KeyframeSampler {
             return vector(value.getAsJsonObject().get("vector"));
         }
         return vector(value);
-    }
-
-    private static Interpolation nestedInterpolation(JsonElement value, Interpolation fallback) {
-        if (value != null && value.isJsonObject()
-                && (value.getAsJsonObject().has("lerp_mode") || value.getAsJsonObject().has("easing"))) {
-            return interpolation(value.getAsJsonObject());
-        }
-        return fallback;
-    }
-
-    private static String nestedEasing(JsonElement value, String fallback) {
-        if (value != null && value.isJsonObject()) {
-            String easing = string(value.getAsJsonObject(), "easing");
-            if (easing != null) return easing;
-        }
-        return fallback;
-    }
-
-    private static Double nestedEasingArgument(JsonElement value, Double fallback) {
-        if (value != null && value.isJsonObject()) {
-            Double argument = firstNumber(value.getAsJsonObject().get("easingArgs"));
-            if (argument != null) return argument;
-        }
-        return fallback;
     }
 
     private static Interpolation interpolation(JsonObject keyframe) {
@@ -215,7 +174,12 @@ public final class KeyframeSampler {
     }
 
     private static Vector3 vector(JsonArray array) {
-        if (array.size() != 3) throw new IllegalArgumentException("Keyframe vector must contain exactly 3 numbers");
+        if (array.size() == 1) {
+            double value = array.get(0).getAsDouble();
+            if (!Double.isFinite(value)) throw new IllegalArgumentException("Vector component must be finite");
+            return new Vector3(value, value, value);
+        }
+        if (array.size() != 3) throw new IllegalArgumentException("Keyframe vector must contain one or three numbers");
         double x = array.get(0).getAsDouble();
         double y = array.get(1).getAsDouble();
         double z = array.get(2).getAsDouble();
