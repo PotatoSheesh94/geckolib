@@ -141,10 +141,20 @@ public final class PaperDisplayRenderer implements AutoCloseable {
         if (this.closed) return;
         requireMainThread();
         this.closed = true;
+
+        Throwable failure = null;
         for (CubeDisplay cubeDisplay : this.displays) {
-            if (cubeDisplay.display().isValid()) cubeDisplay.display().remove();
+            try {
+                if (cubeDisplay.display().isValid()) cubeDisplay.display().remove();
+            } catch (RuntimeException | Error exception) {
+                if (failure == null) failure = exception;
+                else failure.addSuppressed(exception);
+            }
         }
         this.displays.clear();
+
+        if (failure instanceof RuntimeException exception) throw exception;
+        if (failure instanceof Error error) throw error;
     }
 
     private void ensureOpen() {
