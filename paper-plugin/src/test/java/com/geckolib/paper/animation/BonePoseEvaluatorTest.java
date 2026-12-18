@@ -69,4 +69,44 @@ class BonePoseEvaluatorTest {
         assertEquals(0, rotated.x(), 0.000001);
         assertEquals(-1, rotated.z(), 0.000001);
     }
+
+    @Test
+    void rejectsCyclicBoneHierarchyInsteadOfOverflowingStack() {
+        GeometryAsset geometry = new GeometryAsset("geometry.test", 64, 64, 0, 0, List.of(
+                new GeometryAsset.Bone("root", "child", new GeometryAsset.Vector3(0, 0, 0),
+                        new GeometryAsset.Vector3(0, 0, 0), false, List.of()),
+                new GeometryAsset.Bone("child", "root", new GeometryAsset.Vector3(0, 1, 0),
+                        new GeometryAsset.Vector3(0, 0, 0), false, List.of())));
+        AnimationAsset.Clip clip = new AnimationAsset.Clip("animation.test", 1,
+                AnimationAsset.LoopMode.ONCE, Map.of());
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> evaluator.evaluate(geometry, clip, 0));
+    }
+
+    @Test
+    void rejectsDuplicateBoneNames() {
+        GeometryAsset.Bone duplicate = new GeometryAsset.Bone("root", null,
+                new GeometryAsset.Vector3(0, 0, 0), new GeometryAsset.Vector3(0, 0, 0),
+                false, List.of());
+        GeometryAsset geometry = new GeometryAsset("geometry.test", 64, 64, 0, 0,
+                List.of(duplicate, duplicate));
+        AnimationAsset.Clip clip = new AnimationAsset.Clip("animation.test", 1,
+                AnimationAsset.LoopMode.ONCE, Map.of());
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> evaluator.evaluate(geometry, clip, 0));
+    }
+
+    @Test
+    void rejectsMissingParentBone() {
+        GeometryAsset geometry = new GeometryAsset("geometry.test", 64, 64, 0, 0, List.of(
+                new GeometryAsset.Bone("arm", "missing", new GeometryAsset.Vector3(0, 1, 0),
+                        new GeometryAsset.Vector3(0, 0, 0), false, List.of())));
+        AnimationAsset.Clip clip = new AnimationAsset.Clip("animation.test", 1,
+                AnimationAsset.LoopMode.ONCE, Map.of());
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> evaluator.evaluate(geometry, clip, 0));
+    }
 }
