@@ -16,6 +16,24 @@ class AnimationPlaybackTest {
     }
 
     @Test
+    void guardsEveryPublicPlaybackMutation() {
+        AnimationPlayback playback = new AnimationPlayback(
+                clip(AnimationAsset.LoopMode.ONCE),
+                () -> { throw new IllegalStateException("not on the Paper main thread"); });
+
+        assertThrows(IllegalStateException.class, () -> playback.setSpeed(2));
+        assertThrows(IllegalStateException.class, playback::pause);
+        assertThrows(IllegalStateException.class, playback::resume);
+        assertThrows(IllegalStateException.class, playback::restart);
+        assertThrows(IllegalStateException.class, () -> playback.advance(1));
+
+        assertTrue(playback.isPlaying());
+        assertFalse(playback.isFinished());
+        assertEquals(0, playback.elapsedSeconds(), 0.000001);
+        assertEquals(0, playback.totalElapsedSeconds(), 0.000001);
+    }
+
+    @Test
     void loopsWithoutLosingOverflowTime() {
         AnimationPlayback playback = new AnimationPlayback(clip(AnimationAsset.LoopMode.LOOP));
         assertEquals(0.25, playback.advance(2.25), 0.000001);
